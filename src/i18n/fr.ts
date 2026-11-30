@@ -299,6 +299,7 @@ export const nuancier = {
 export const frise = {
 	title: 'Parcours',
 	bandLabel: 'Frise du parcours',
+	aside: (jobs: number, trainings: number) => `${jobs} postes · ${trainings} formations`,
 	summary: (years: number, cities: string[]) => `~${years} ans d’expérience · ${cities.join(' & ')}`,
 };
 

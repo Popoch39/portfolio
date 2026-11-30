@@ -274,6 +274,7 @@ export const nuancier: Dictionary['nuancier'] = {
 export const frise: Dictionary['frise'] = {
 	title: 'Career',
 	bandLabel: 'Career timeline',
+	aside: (jobs: number, trainings: number) => `${jobs} jobs · ${trainings} courses of study`,
 	summary: (years: number, cities: string[]) => `~${years} years of experience · ${cities.join(' & ')}`,
 };
 

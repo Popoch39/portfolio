@@ -1,7 +1,8 @@
 ---
 /**
  * Vim-like statusline, fixed to the bottom of the window. Decorative, hidden from assistive
- * technologies, but for the Pause, the day's sun and the `:wq`, a link to the Contact. Outside the
+ * technologies, but for the Pause, the day's sun, the Nuancier's segment under 861px and the `:wq`, a
+ * link to the Contact. Outside the
  * smoothed content, otherwise its transform would carry it along. Always ink, day or night: it stays in daylight's theme, but on the
  * colour schemes' papers, where it takes the scheme's own darkest row.
  */
@@ -17,7 +18,7 @@ interface Props {
 }
 
 const { lang, pause = false } = Astro.props;
-const { statusline: t, sky, header } = dictionary(lang);
+const { statusline: t, sky, header, nuancier } = dictionary(lang);
 // Absolute, like the header's anchors: from the 404 it leads to the home page's Contact, in its language.
 const contact = `${getRelativeLocaleUrl(lang)}#contact`;
 ---
@@ -90,6 +91,36 @@ const contact = `${getRelativeLocaleUrl(lang)}#contact`;
 		</p>
 		<span class="encoding" aria-hidden="true">utf-8 · markdown</span>
 		<span class="segment" aria-hidden="true" data-ag-host="bottom">{t.bottom}</span>
+		{
+			/*
+			 * Under 861px the Nuancier has no corner of its own: this segment opens it above the row
+			 * (`src/sky/nuancier.ts`). Hidden without the sky's script, like the book; shown by its inline script.
+			 */
+		}
+		<button
+			type="button"
+			class="paper-toggle"
+			aria-controls="nuancier"
+			aria-expanded="false"
+			data-nuancier-toggle
+			hidden
+		>
+			<svg
+				width="14"
+				height="14"
+				viewBox="0 0 24 24"
+				fill="none"
+				stroke="currentColor"
+				stroke-width="2"
+				stroke-linejoin="round"
+				aria-hidden="true"
+				><path d="M10 3h4v17h-4zM3.6 7.5l3.5-2 7 13.4-3.5 2zM20.4 7.5l-3.5-2-5.2 10"></path><circle
+					cx="12"
+					cy="18"
+					r="1"></circle></svg
+			>
+			<span class="visually-hidden">{nuancier.legend}</span>
+		</button>
 		{/* The one command always in sight keeps its word: write and quit, to the Contact. */}
 		<a class="mode wq" href={contact}><span aria-hidden="true">:wq</span><span class="visually-hidden">{header.sections.contact}</span></a>
 	</div>
@@ -156,9 +187,51 @@ const contact = `${getRelativeLocaleUrl(lang)}#contact`;
 		text-decoration: none;
 	}
 
-	.wq:focus-visible {
+	.wq:focus-visible,
+	.paper-toggle:focus-visible {
 		outline: 2px solid currentColor;
 		outline-offset: -5px;
+	}
+
+	/* The Nuancier's segment: a swatch book's three strips on their rivet, a finger's width. */
+	.paper-toggle {
+		display: flex;
+		align-items: center;
+		justify-content: center;
+		box-sizing: border-box;
+		min-width: 44px;
+		margin: 0;
+		border: 0;
+		background: none;
+		color: inherit;
+		font: inherit;
+		cursor: pointer;
+		touch-action: manipulation;
+	}
+
+	.paper-toggle[hidden] {
+		display: none;
+	}
+
+	.paper-toggle[aria-expanded='true'] {
+		background: var(--color-bar);
+	}
+
+	@media (hover: hover) and (pointer: fine) {
+		.paper-toggle:hover {
+			background: var(--color-bar);
+		}
+	}
+
+	.paper-toggle:active {
+		background: var(--color-bar);
+	}
+
+	/* From 861px the book has its corner of the window. */
+	@media (min-width: 861px) {
+		.paper-toggle {
+			display: none;
+		}
 	}
 
 	@media (hover: hover) and (pointer: fine) {

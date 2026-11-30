@@ -4,7 +4,9 @@
  * rivet with that strip at the front. Under a mouse that is still over it, it fans out again.
  *
  * A tap opens the shut book (`data-open`), and a tap on the paper in force or anywhere else shuts it; a
- * mouse opens it by coming over it, the keyboard by focusing a strip (`Nuancier.astro`).
+ * mouse opens it by coming over it, the keyboard by focusing a strip (`Nuancier.astro`). Under 861px the
+ * shut book is out of sight: the statusline's segment opens it and shuts it, to a finger as to the keyboard,
+ * which it hands on to the paper in force; Escape or the focus leaving the book shuts it again.
  *
  * The reveal is a view transition: the old page is a snapshot, the new one is live under a `clip-path`
  * circle that grows to the farthest corner of the window. The whole page restyles once, inside the
@@ -26,6 +28,7 @@ const SHUTTING = 440;
 const root = document.documentElement;
 const fan = document.querySelector<HTMLElement>('[data-nuancier]');
 const ring = document.querySelector<HTMLElement>('[data-nuancier-ring]');
+const toggle = document.querySelector<HTMLButtonElement>('[data-nuancier-toggle]');
 
 let timers: ReturnType<typeof setTimeout>[] = [];
 let ringAnimation: Animation | undefined;
@@ -42,18 +45,44 @@ fan?.addEventListener('change', (event) => {
 fan?.addEventListener('pointerdown', (event) => {
 	if (event.pointerType === 'mouse') return;
 	if (!('open' in fan.dataset)) {
-		fan.dataset.open = '';
+		setOpen(fan, true);
 		return;
 	}
 	const input = event.target instanceof Element ? event.target.closest('label')?.querySelector('input') : null;
-	if (input?.checked) delete fan.dataset.open;
+	if (input?.checked) setOpen(fan, false);
 });
 
+/** Inside the book, or on the segment that opens and shuts it: neither shuts it on its own. */
+const ownedBy = (fan: HTMLElement, target: EventTarget | null) =>
+	target instanceof Node && (fan.contains(target) || !!toggle?.contains(target));
+
 document.addEventListener('pointerdown', (event) => {
-	if (fan && 'open' in fan.dataset && !(event.target instanceof Node && fan.contains(event.target))) {
-		delete fan.dataset.open;
-	}
+	if (fan && 'open' in fan.dataset && !ownedBy(fan, event.target)) setOpen(fan, false);
 });
+
+toggle?.addEventListener('click', () => {
+	if (!fan) return;
+	const open = !('open' in fan.dataset);
+	setOpen(fan, open);
+	// On into the book, on the paper in force, as Tab into the group would: the arrows pick from there.
+	if (open) fan.querySelector<HTMLInputElement>('input:checked')?.focus({ preventScroll: true });
+});
+
+fan?.addEventListener('keydown', (event) => {
+	if (event.key !== 'Escape' || !toggle?.checkVisibility()) return;
+	setOpen(fan, false);
+	toggle.focus();
+});
+
+// Only the focus going on to something else: a tap beside the book blurs to nothing, and is the pointer's to shut.
+fan?.addEventListener('focusout', (event) => {
+	if ('open' in fan.dataset && event.relatedTarget instanceof Node && !ownedBy(fan, event.relatedTarget)) setOpen(fan, false);
+});
+
+function setOpen(fan: HTMLElement, open: boolean) {
+	fan.toggleAttribute('data-open', open);
+	toggle?.setAttribute('aria-expanded', String(open));
+}
 
 function pick(fan: HTMLElement, slot: HTMLElement, bg: string) {
 	timers.forEach(clearTimeout);
@@ -66,7 +95,7 @@ function pick(fan: HTMLElement, slot: HTMLElement, bg: string) {
 	if (still || !document.startViewTransition) {
 		applyBg(bg);
 		toFront(fan, slot);
-		delete fan.dataset.open;
+		setOpen(fan, false);
 		return;
 	}
 
@@ -90,7 +119,7 @@ function pick(fan: HTMLElement, slot: HTMLElement, bg: string) {
 		setTimeout(() => {
 			toFront(fan, slot);
 			delete fan.dataset.phase;
-			delete fan.dataset.open;
+			setOpen(fan, false);
 		}, SHUT_AT + SHUTTING),
 	);
 

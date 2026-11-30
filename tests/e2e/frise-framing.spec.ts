@@ -22,8 +22,9 @@ const WINDOWS = [
 	{ name: 'desktop', width: 1440, height: 900 },
 ];
 
-const FIRST = /Baccalauréat/;
+// Newest first: the scene and the strip open on HEAD and end on the diploma.
 const HEAD = /HEAD/;
+const LAST = /Baccalauréat/;
 
 for (const { name, width, height } of WINDOWS) {
 	test.describe(`Frise framing, ${name} (${width}×${height})`, () => {
@@ -36,22 +37,22 @@ for (const { name, width, height } of WINDOWS) {
 			const start = await sceneStart(page);
 
 			await scrollToScene(page, start, 0);
-			await expect(friseLegend(page)).toContainText(FIRST);
+			await expect(friseLegend(page)).toContainText(HEAD);
 			expectFramed(await friseFraming(page));
-			expectReadable(await friseFraming(page), FIRST);
+			expectReadable(await friseFraming(page), HEAD);
 
-			// Halfway, the longest title of the career sits in the legend.
-			await scrollToScene(page, start, 0.5);
+			// Just past halfway, the longest title of the career sits in the legend.
+			await scrollToScene(page, start, 0.55);
 			await expect(friseLegend(page)).toContainText('Concepteur & développeur d’applications');
 			expectFramed(await friseFraming(page));
 
 			await scrollToScene(page, start, 1);
-			await expect(friseLegend(page)).toContainText(HEAD);
+			await expect(friseLegend(page)).toContainText(LAST);
 			expectFramed(await friseFraming(page));
-			expectReadable(await friseFraming(page), HEAD);
+			expectReadable(await friseFraming(page), LAST);
 		});
 
-		test('final state: in the frame, the first commit readable', async ({ page }) => {
+		test('final state: in the frame, HEAD readable', async ({ page }) => {
 			await page.emulateMedia({ reducedMotion: 'reduce' });
 			await page.goto('/');
 			await page.evaluate(() => document.fonts.ready);
@@ -59,7 +60,7 @@ for (const { name, width, height } of WINDOWS) {
 
 			const framing = await friseFraming(page);
 			expectFramed(framing);
-			expectReadable(framing, FIRST);
+			expectReadable(framing, HEAD);
 			// Branch labels stand further from the camera: those in the frame stay readable too.
 			for (const commit of framing.commits.filter((candidate) => inFrame(framing, candidate.box))) {
 				expect(commit.text, commit.title).toBeGreaterThanOrEqual(READABLE_TEXT);

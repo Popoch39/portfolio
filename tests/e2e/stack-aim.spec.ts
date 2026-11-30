@@ -132,8 +132,8 @@ test.describe('the tower under a pointer', () => {
 	}) => {
 		await page.goto('/');
 		await page.evaluate(() => document.fonts.ready);
-		// Towards the end of the scene: the tower is built, the scroll not past the scene yet.
-		await scrollToShare(page, 0.9);
+		// Halfway through the scene: the bagues are on their way; the tower stands once they have all arrived.
+		await scrollToShare(page, 0.6);
 		// The pin holds the section's top this far above the window's: the scene ends that much later.
 		const pinOffset = await atomeSection(page).evaluate((section) => -section.getBoundingClientRect().top);
 		const { top, length } = await pinRange(page);
@@ -144,7 +144,7 @@ test.describe('the tower under a pointer', () => {
 		};
 		await toSceneEnd();
 		const atRest = await towerLook(page);
-		await scrollToShare(page, 0.9);
+		await scrollToShare(page, 0.6);
 		const playing = await towerLook(page);
 
 		await tool(page, 'Rust').hover();
@@ -158,7 +158,7 @@ test.describe('the tower under a pointer', () => {
 		await expectAimed(page, LANGAGES, atRest);
 		await expect(message(page)).toHaveText('stack=Rust · Langages');
 
-		await scrollToShare(page, 0.9);
+		await scrollToShare(page, 0.6);
 
 		await expect.poll(() => towerLook(page)).toEqual(playing);
 		await expectRowGivenBack(page);

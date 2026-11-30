@@ -155,7 +155,8 @@ test.describe('Atome', () => {
 				}
 				for (const [index, label] of labels.entries()) {
 					for (const other of labels.slice(index + 1)) {
-						expect(label.bottom <= other.top || other.bottom <= label.top, `${pose}: two labels overlap`).toBe(true);
+						// Rows that touch: the pinned frame's transform leaves their edges a few millionths of a pixel apart.
+						expect(label.bottom <= other.top + 0.01 || other.bottom <= label.top + 0.01, `${pose}: two labels overlap`).toBe(true);
 					}
 				}
 			}

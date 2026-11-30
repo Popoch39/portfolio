@@ -469,12 +469,14 @@ const frame = [
 			// of measuring it, and every other pin with it, as it is created.
 			animation: gsap.timeline(),
 		});
-		// The tower stands once the scroll is past the scene's end and the scene has caught up with it:
-		// only then does it answer whoever aims at a bague. Two numbers compared, nothing read from the page,
-		// and the mark only written when it changes.
+		// The tower stands once the scroll is past the last bague's arrival and the scene has caught up with
+		// it: only then does it answer whoever aims at a bague. From there to the scene's end, nothing moves,
+		// and a scroll rounded to the pixel may stop a fraction short of the end. Two numbers compared,
+		// nothing read from the page, and the mark only written when it changes.
+		const built = Math.max(...choreographies.map(({ end }) => end));
 		let stands = false;
 		const markStanding = ({ progress }: ScrollTrigger) => {
-			if (stands === (progress === 1 && scene.progress() === 1)) return;
+			if (stands === (progress >= built && scene.progress() >= built)) return;
 			stands = !stands;
 			atome.dataset.atomeScene = stands ? '' : 'playing';
 		};
@@ -509,7 +511,7 @@ const frame = [
 		// the base has brought the focused element into view, and only if the focus has not moved on.
 		let scrollToEndFrame = 0;
 		const scrollToEndForLabel = ({ target }: FocusEvent) => {
-			if (played.progress === 1) return;
+			if (played.progress >= built) return;
 			const label = keyboardFocusedLabel(target);
 			if (!label) return;
 			cancelAnimationFrame(scrollToEndFrame);

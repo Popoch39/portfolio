@@ -1,6 +1,7 @@
 import { devices, expect, test } from './fixtures';
 import { atomeSection } from './atome-helpers';
 import {
+	EVERY_BAGUE,
 	LANGAGES,
 	LANGAGES_ANSWER,
 	OUTILS,
@@ -27,19 +28,19 @@ const OFF_THE_PASTILLE = 7;
 test.describe('the tower under a finger', () => {
 	test.use({ viewport, userAgent, deviceScaleFactor, hasTouch: true, isMobile: true, reducedMotion: 'no-preference' });
 
-	test('a tap near a band lights its bague, whose label takes the row; a tap elsewhere puts everything back', async ({
+	test('a tap near a band lights its bague, every label staying; a tap elsewhere puts everything back', async ({
 		page,
 	}) => {
 		await visitTower(page);
 		const atRest = await towerLook(page);
-		// Under the tower, the scene leaves the labels one row, the last one showing.
-		expect(await shownLabels(page)).toEqual([OUTILS]);
+		// Under the tower, the labels are listed in full from the start of the scene (#138).
+		expect(await shownLabels(page)).toEqual(EVERY_BAGUE);
 		const { x, y } = await bandPoint(page, LANGAGES);
 
 		await page.touchscreen.tap(x, y + OFF_THE_BAND);
 
 		await expectAimed(page, LANGAGES, atRest);
-		expect(await shownLabels(page)).toEqual([LANGAGES]);
+		expect(await shownLabels(page)).toEqual(EVERY_BAGUE);
 		await expect(message(page)).toHaveText(LANGAGES_ANSWER);
 
 		// On the section's title, where it stands: a tap by its locator would scroll it into view first.
@@ -49,7 +50,7 @@ test.describe('the tower under a finger', () => {
 
 		await expectAtRest(page, atRest);
 		await expect(message(page)).toBeHidden();
-		expect(await shownLabels(page)).toEqual([OUTILS]);
+		expect(await shownLabels(page)).toEqual(EVERY_BAGUE);
 	});
 
 	test('a tapped bague answers for a moment, then rests on its own: nothing stays stuck', async ({ page }) => {
@@ -62,10 +63,10 @@ test.describe('the tower under a finger', () => {
 
 		await expect.poll(() => towerLook(page), { timeout: 8000 }).toEqual(atRest);
 		await expect(message(page)).toBeHidden();
-		expect(await shownLabels(page)).toEqual([OUTILS]);
+		expect(await shownLabels(page)).toEqual(EVERY_BAGUE);
 	});
 
-	test('a tool tapped in the row names itself in the statusline', async ({ page }) => {
+	test('a tool tapped in its label names itself in the statusline', async ({ page }) => {
 		await visitTower(page);
 		const atRest = await towerLook(page);
 

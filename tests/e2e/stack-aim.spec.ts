@@ -132,8 +132,8 @@ test.describe('the tower under a pointer', () => {
 	}) => {
 		await page.goto('/');
 		await page.evaluate(() => document.fonts.ready);
-		// The lit bagues, towards the end of the scene: the tower is built, its labels are there.
-		await scrollToShare(page, 0.9);
+		// Halfway through the scene: the bagues are on their way; the tower stands once they have all arrived.
+		await scrollToShare(page, 0.6);
 		// The pin holds the section's top this far above the window's: the scene ends that much later.
 		const pinOffset = await atomeSection(page).evaluate((section) => -section.getBoundingClientRect().top);
 		const { top, length } = await pinRange(page);
@@ -144,7 +144,7 @@ test.describe('the tower under a pointer', () => {
 		};
 		await toSceneEnd();
 		const atRest = await towerLook(page);
-		await scrollToShare(page, 0.9);
+		await scrollToShare(page, 0.6);
 		const playing = await towerLook(page);
 
 		await tool(page, 'Rust').hover();
@@ -158,7 +158,7 @@ test.describe('the tower under a pointer', () => {
 		await expectAimed(page, LANGAGES, atRest);
 		await expect(message(page)).toHaveText('stack=Rust · Langages');
 
-		await scrollToShare(page, 0.9);
+		await scrollToShare(page, 0.6);
 
 		await expect.poll(() => towerLook(page)).toEqual(playing);
 		await expectRowGivenBack(page);
@@ -173,36 +173,36 @@ test.describe('the tower from the keyboard', () => {
 	}) => {
 		await visitTower(page);
 		const atRest = await towerLook(page);
-		// Set by script, the focus shows no ring: the keyboard takes over from the first label.
-		await label(page, LANGAGES).focus();
+		// Set by script, the focus shows no ring: the keyboard takes over from the label above.
+		await label(page, BACK_END).focus();
 
 		await page.keyboard.press('Tab');
 
-		await expect(label(page, BACK_END)).toBeFocused();
-		await expect(category(page, BACK_END)).toHaveCSS('outline-style', 'solid');
-		await expect(category(page, BACK_END)).toHaveCSS('outline-width', '2px');
-		await expectAimed(page, BACK_END, atRest);
-		await expect(message(page)).toHaveText(BACK_END_ANSWER);
+		await expect(label(page, LANGAGES)).toBeFocused();
+		await expect(category(page, LANGAGES)).toHaveCSS('outline-style', 'solid');
+		await expect(category(page, LANGAGES)).toHaveCSS('outline-width', '2px');
+		await expectAimed(page, LANGAGES, atRest);
+		await expect(message(page)).toHaveText(LANGAGES_ANSWER);
 
 		await page.keyboard.press('Shift+Tab');
 
-		await expect(label(page, LANGAGES)).toBeFocused();
-		await expectAimed(page, LANGAGES, atRest);
-		await expect(message(page)).toHaveText(LANGAGES_ANSWER);
+		await expect(label(page, BACK_END)).toBeFocused();
+		await expectAimed(page, BACK_END, atRest);
+		await expect(message(page)).toHaveText(BACK_END_ANSWER);
 	});
 
-	test('the seven labels are walked in the order of the tower, and the tower rests once the focus has left', async ({
+	test('the seven labels are walked down the tower, and the tower rests once the focus has left', async ({
 		page,
 	}) => {
 		await visitTower(page);
 		const atRest = await towerLook(page);
-		await label(page, LANGAGES).focus();
+		await label(page, OUTILS).focus();
 
-		for (let rank = BACK_END; rank <= OUTILS; rank++) {
+		for (let rank = OUTILS - 1; rank >= LANGAGES; rank--) {
 			await page.keyboard.press('Tab');
 			await expect(label(page, rank)).toBeFocused();
 		}
-		await expectAimed(page, OUTILS, atRest);
+		await expectAimed(page, LANGAGES, atRest);
 
 		await page.keyboard.press('Tab');
 
@@ -216,15 +216,15 @@ test.describe('the tower from the keyboard', () => {
 		await page.goto('/');
 		await page.evaluate(() => document.fonts.ready);
 		await pinRange(page);
-		await label(page, LANGAGES).focus();
+		await label(page, BACK_END).focus();
 
 		await page.keyboard.press('Tab');
 
-		await expect(label(page, BACK_END)).toBeFocused();
-		await expect(message(page)).toHaveText(BACK_END_ANSWER, { timeout: 10_000 });
-		await expect(label(page, BACK_END)).toBeInViewport();
-		await expect(label(page, BACK_END)).toHaveCSS('opacity', '1');
-		await expect.poll(async () => (await towerLook(page))[BACK_END].accent).toBe(1);
+		await expect(label(page, LANGAGES)).toBeFocused();
+		await expect(message(page)).toHaveText(LANGAGES_ANSWER, { timeout: 10_000 });
+		await expect(label(page, LANGAGES)).toBeInViewport();
+		await expect(label(page, LANGAGES)).toHaveCSS('opacity', '1');
+		await expect.poll(async () => (await towerLook(page))[LANGAGES].accent).toBe(1);
 	});
 });
 
@@ -263,12 +263,12 @@ test.describe('the tower under a pointer, motion reduced', () => {
 	test('a label focused from the keyboard answers too', async ({ page }) => {
 		await visitStillTower(page);
 		const atRest = await towerLook(page);
-		await label(page, LANGAGES).focus();
+		await label(page, BACK_END).focus();
 
 		await page.keyboard.press('Tab');
 
-		await expect(label(page, BACK_END)).toBeFocused();
-		await expectAimed(page, BACK_END, atRest);
-		await expect(message(page)).toHaveText(BACK_END_ANSWER);
+		await expect(label(page, LANGAGES)).toBeFocused();
+		await expectAimed(page, LANGAGES, atRest);
+		await expect(message(page)).toHaveText(LANGAGES_ANSWER);
 	});
 });

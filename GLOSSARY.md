@@ -106,11 +106,11 @@ The newest commit, dated "today": the current job. The Frise opens on it, at ful
 ## Stack
 
 **Atome**
-La scène de la section Stack : les bagues passent de la cible au gyroscope, puis à l'atome autour d'un noyau, se recouchent emboîtées et montent en tour. Son état final est la tour.
+The Stack section's scene: beside labels that are readable from the moment the section is entered, the bagues go from the target to the gyroscope, then to the atom around a nucleus, lie back down nested and rise into the tower. It pins two screens at most (spec #133). Its final state is the tower.
 _À éviter_ : gyroscope, vue éclatée.
 
 **Bague**
-L'anneau d'une catégorie de la stack, une par catégorie, dans l'ordre du profil de la base au sommet de la tour. Chaque bague passe en accent quand le défilement la met en avant, puis, la tour finie, quand le visiteur la vise (survol, tap, étiquette au focus du clavier) : elle se soulève alors d'un cran et la statusline répond `stack=` ; l'étiquette SIG est en encre pleine, l'accent ne portant jamais de texte sur le papier (ADR 0006).
+The ring of a stack category, one per category, in the profile's order from the base of the tower to its top. Once the tower stands, a bague takes the accent when the visitor aims at it (hover, tap, label focused from the keyboard): it lifts a notch and the statusline answers `stack=`; the SIG label is in full ink, the accent never carrying text on the paper (ADR 0006). The scroll no longer lights the bagues one by one (#138).
 _À éviter_ : ring, orbite.
 
 **Pastille**
@@ -118,7 +118,7 @@ Le logo d'un outil imprimé seul sur la bande de sa bague, sans disque, incliné
 _À éviter_ : chip, icône, électron.
 
 **Tour**
-L'empilement final des bagues, chacune à sa hauteur, avec son étiquette (catégorie et outils) à côté : l'état final de l'Atome.
+The final stack of the bagues, each at its height, with its label (category and tools) beside it: the Atome's final state. The labels are listed from the top of the tower down, the order the keyboard walks them in; each is a list item named by its category, its tools as its description. Under the tower in portrait, beside it in a low window, they are all shown during the scene too.
 
 ## Café
 

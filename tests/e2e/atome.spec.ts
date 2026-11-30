@@ -24,7 +24,6 @@ function atomeLayout(page: Page) {
 			});
 		return {
 			bands: seen('.bague-top'),
-			accents: seen('.bague-top-accent'),
 			logos: seen('.pastille-logo'),
 			nucleus: seen('.atome-nucleus'),
 			labels: seen('.atome-label'),
@@ -46,8 +45,8 @@ function largestGap(a: Layout, b: Layout) {
 	return gap;
 }
 
-/** The scene's poses, as shares of the pin: target, gyroscope, atom, tower, then a bague lit. */
-const POSES = { target: 0.02, gyroscope: 0.17, atom: 0.31, tower: 0.62, lit: 0.75 };
+/** The scene's poses, as shares of the pin: target, gyroscope, atom, then the finished tower held. */
+const POSES = { target: 0.02, gyroscope: 0.27, atom: 0.49, tower: 0.95 };
 
 const PORTRAIT = { width: 412, height: 915 };
 const LANDSCAPE = { width: 915, height: 412 };
@@ -78,7 +77,7 @@ test.describe('Atome', () => {
 		await expect.poll(promoted, { message: 'back above the scene' }).toEqual(['auto', 'auto']);
 	});
 
-	// On the finished tower, the opening and the labels have played: going back, they show what they took.
+	// Turned on the finished tower, the scene played back shows each pose as it would on a page opened that way.
 	for (const [turn, from, to] of [
 		['portrait to landscape', PORTRAIT, LANDSCAPE],
 		['landscape to portrait', LANDSCAPE, PORTRAIT],
@@ -118,7 +117,8 @@ test.describe('Atome', () => {
 	}
 
 	// A phone on its side leaves the pinned frame some 360px: beside a tower fitted to it, the labels
-	// would sit closer than their own height. They go under it, one at a time, and the title leaves the frame.
+	// would sit closer than their own height, and under it they would leave it no room. They are listed
+	// beside it, all of them from the scene's start, and the title leaves the frame.
 	for (const viewport of [
 		{ width: 844, height: 390 },
 		{ width: 667, height: 375 },
@@ -130,7 +130,7 @@ test.describe('Atome', () => {
 			await page.goto('/');
 			await page.evaluate(() => document.fonts.ready);
 
-			for (const pose of ['tower', 'lit'] as const) {
+			for (const pose of ['atom', 'tower'] as const) {
 				await scrollToShare(page, POSES[pose]);
 				const frame = await page.evaluate(() => ({
 					top: 0,

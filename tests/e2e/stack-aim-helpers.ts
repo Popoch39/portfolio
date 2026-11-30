@@ -1,6 +1,6 @@
 import { expect, type Page } from '@playwright/test';
-import { atomeSection, scrollToShare } from './atome-helpers';
-import { statusline } from './helpers';
+import { atomeSection, pinRange, scrollToShare } from './atome-helpers';
+import { content, sceneOnceStill, statusline, topOnceStill } from './helpers';
 import { branch } from './statusline-helpers';
 
 /** What the tower's answer to an aim shows (spec #93, details 07 and 08): shared by the pointer, keyboard and finger specs. */
@@ -10,20 +10,33 @@ export const LANGAGES = 0;
 export const BACK_END = 1;
 export const SIG = 3;
 export const OUTILS = 6;
+/** Every bague's rank: every label shows, during the scene as on the finished tower. */
+export const EVERY_BAGUE = [0, 1, 2, 3, 4, 5, 6];
 export const LANGAGES_ANSWER = 'stack=TypeScript,Rust,PHP,SQL,Go,Lua · Langages';
 export const BACK_END_ANSWER = 'stack=NestJS,Laravel,Axum,Elysia,Node,GraphQL,REST · Back-end';
 
-export const label = (page: Page, rank: number) => page.locator('.atome-label').nth(rank);
+/** Listed from the top of the tower down: a label is found by its bague's rank, not its place in the list. */
+export const label = (page: Page, rank: number) => page.locator(`.atome-label[data-bague="${rank}"]`);
 export const category = (page: Page, rank: number) => label(page, rank).locator('.atome-category');
 export const tool = (page: Page, name: string) => page.locator('.atome-tools').getByText(name, { exact: true });
 export const message = (page: Page) => statusline(page).locator('.message');
 export const inkOf = (page: Page, rank: number) => category(page, rank).evaluate((el) => getComputedStyle(el).color);
 
-/** Opens the home page on the finished tower: just past the end of its pinned scene. */
+/**
+ * Opens the home page on the finished tower: just past the end of its pinned scene. The pin starts as far
+ * into the section as it holds the section's top above the window's, read while pinned: a two-screen pin
+ * leaves no share past its end that is sure to clear that offset. A little further than the end itself:
+ * there, the layers the scene gives back once caught up can still move the drawing by a pixel in Firefox.
+ */
 export async function visitTower(page: Page) {
 	await page.goto('/');
 	await page.evaluate(() => document.fonts.ready);
-	await scrollToShare(page, 1.02);
+	await scrollToShare(page, 0.9);
+	const pinOffset = await atomeSection(page).evaluate((section) => -section.getBoundingClientRect().top);
+	const { top, length } = await pinRange(page);
+	await page.evaluate((y) => scrollTo(0, y), Math.ceil(top + pinOffset + length) + 40);
+	await topOnceStill(content(page));
+	await sceneOnceStill(atomeSection(page));
 	await expect(label(page, OUTILS)).toBeInViewport();
 }
 
@@ -99,12 +112,14 @@ export function pastillePoint(page: Page, rank: number) {
 		});
 }
 
-/** The labels a visitor can read, by rank: neither faded out nor hidden. */
+/** The labels a visitor can read, by their bague's rank from the base up: neither faded out nor hidden. */
 export function shownLabels(page: Page) {
 	return page.locator('.atome-label').evaluateAll((labels) =>
-		labels.flatMap((label, rank) => {
-			const style = getComputedStyle(label);
-			return Number(style.opacity) > 0.5 && style.visibility === 'visible' ? [rank] : [];
-		}),
+		labels
+			.flatMap((label) => {
+				const style = getComputedStyle(label);
+				return Number(style.opacity) > 0.5 && style.visibility === 'visible' ? [Number(label.dataset.bague)] : [];
+			})
+			.sort((a, b) => a - b),
 	);
 }

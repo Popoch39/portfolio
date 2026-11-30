@@ -27,8 +27,6 @@ const TILT = 60;
  * two: any thicker, the bague reads as two thin open rings, edge-on in the atom as at the tower's tilt.
  */
 const THICKNESS = 2;
-/** How far the accent layers sit above their base ones, so the two never fight over depth. */
-const ACCENT_RAISE = 0.5;
 /**
  * Half the band's width (its stroke is twice this in the CSS). A pastille's 10px logo is printed on the
  * band, in its plane, so it stays inside it at every tilt, even at a box corner with the band shrunk to
@@ -37,7 +35,7 @@ const ACCENT_RAISE = 0.5;
 const BAND_HALF = 7;
 /** Room around the band and its 0.6px edges inside a bague's SVG box. */
 const BAND_ROOM = BAND_HALF + 1;
-/** How far a logo sits above its band, past the accent layer, so the two never fight over depth. */
+/** How far a logo sits above its band, so the two never fight over depth. */
 const LOGO_RAISE = 1;
 /**
  * How wide a ring a finger may land in and still mean the band, in the band's plane: the tilt halves it
@@ -67,9 +65,12 @@ const NESTED_TILT = 68;
 /** In the atom, the bagues spread out to these radii: 4px between two bands, so none touches another. */
 const NESTED_BASE_RADIUS = BASE_RADIUS - 10;
 const NESTED_TOP_RADIUS = TOP_RADIUS + 14;
-/** Where the target sits, then the gyroscope, below the tower axis. */
-const TARGET_HEIGHT = 150;
-const GYRO_HEIGHT = 40;
+/**
+ * Where the target sits, then the gyroscope: on the tower axis, where the atom forms, so the scene plays in
+ * the middle of the tower's box from the start, beside the labels, never under an empty frame.
+ */
+const TARGET_HEIGHT = 0;
+const GYRO_HEIGHT = 0;
 /** Each bague starts and ends its choreography a little after the one below it, over this share of the scene. */
 const STAGGER = 0.03;
 
@@ -122,33 +123,13 @@ const bagues = stack.map((group, rank) => {
 const halfWidth = BASE_RADIUS + BAND_HALF + 1;
 const above = Math.max(...bagues.map((b) => -b.height + b.radius / 2)) + BAND_HALF + 8;
 const below = Math.max(...bagues.map((b) => b.height + b.radius / 2)) + BAND_HALF + THICKNESS + 4;
-/**
- * How far the drawing reaches around the axis before the tower rises (target, gyroscope, atom, drift):
- * the scene enlarges that much in the middle of the frame. A bague tilted by X then turned by Z projects
- * its circle to an ellipse whose half-extents follow from those two angles; its spin doesn't change them.
+/*
+ * The early poses (target, gyroscope, atom, drift) all fit inside the tower's box: the scene plays them
+ * there, the labels already beside it.
  */
-const INTRO_POSES = 4;
-const degrees = (angle: number) => (angle * Math.PI) / 180;
-const introPoses = bagues.flatMap((bague) =>
-	bague.choreography.poses.slice(0, INTRO_POSES).map(({ y, heading, tilt, scale }) => {
-		const [h, t] = [degrees(heading), degrees(tilt)];
-		const radius = (bague.radius + BAND_HALF) * scale;
-		return {
-			y,
-			across: radius * Math.hypot(Math.cos(h), Math.cos(t) * Math.sin(h)),
-			down: radius * Math.hypot(Math.sin(h), Math.cos(t) * Math.cos(h)),
-		};
-	}),
-);
-const introAbove = Math.max(...introPoses.map(({ y, down }) => down - y));
-const introBelow = Math.max(...introPoses.map(({ y, down }) => y + down)) + THICKNESS;
-const introAcross = Math.max(...introPoses.map(({ across }) => across));
 const frame = [
 	`--tower-width: ${2 * halfWidth}px`,
 	`--tower-height: ${above + below}px`,
-	`--intro-above: ${round(introAbove)}px`,
-	`--intro-below: ${round(introBelow)}px`,
-	`--intro-across: ${round(introAcross)}px`,
 	`--axis-x: ${halfWidth}px`,
 	`--axis-y: ${above}px`,
 	`--label-x: ${halfWidth + LABEL_OFFSET}px`,
@@ -165,25 +146,25 @@ const frame = [
 					const centre = bague.box / 2;
 					/** The outer radius of the ring a finger may land in. */
 					const reachRadius = bague.radius + FINGER_REACH / 2;
-					/** The band (`side: false`) or the thickness under it, in ink or as the accent laid over it. */
-					const layer = ({ side, accent }: { side: boolean; accent: boolean }) => (
+					/** The band (`side: false`) or the thickness under it. */
+					const layer = (side: boolean) => (
 						<svg
-							class={`bague-layer bague-${side ? 'side' : 'top'}${accent ? '-accent' : ''}`}
+							class={`bague-layer bague-${side ? 'side' : 'top'}`}
 							width={bague.box}
 							height={bague.box}
 							viewBox={`0 0 ${bague.box} ${bague.box}`}
-							style={`left: ${px(-centre)}; top: ${px(-centre)}; transform: translateZ(${(side ? -THICKNESS : 0) + (accent ? ACCENT_RAISE : 0)}px)`}
+							style={`left: ${px(-centre)}; top: ${px(-centre)}; transform: translateZ(${side ? -THICKNESS : 0}px)`}
 						>
 							{side ? (
 								<>
 									<circle class="bague-side-band" cx={centre} cy={centre} r={bague.radius} />
 									{/* What an aimed bague shows over its base bands (`src/atome/aim.ts`): the accent, in a circle of its own. */}
-									{!accent && <circle class="bague-aim" cx={centre} cy={centre} r={bague.radius} />}
+									<circle class="bague-aim" cx={centre} cy={centre} r={bague.radius} />
 								</>
 							) : (
 								<>
 									<circle class="bague-band" cx={centre} cy={centre} r={bague.radius} />
-									{!accent && <circle class="bague-aim" cx={centre} cy={centre} r={bague.radius} />}
+									<circle class="bague-aim" cx={centre} cy={centre} r={bague.radius} />
 									<circle class="bague-ticks" cx={centre} cy={centre} r={bague.radius} pathLength="360" />
 								</>
 							)}
@@ -199,11 +180,8 @@ const frame = [
 								style={`transform: translate3d(0, ${px(bague.height)}, 0) rotateX(${TILT}deg)`}
 								data-choreography={JSON.stringify(bague.choreography)}
 							>
-								{layer({ side: true, accent: false })}
-								{layer({ side: false, accent: false })}
-								{/* The accent is a layer laid over the base one, so the scene can light it with opacity alone. */}
-								{layer({ side: true, accent: true })}
-								{layer({ side: false, accent: true })}
+								{layer(true)}
+								{layer(false)}
 								{/* A finger's reach around the band, never drawn. In a box of its own: nothing is aimed at outside its SVG's box. */}
 								<svg
 									class="bague-reach"
@@ -242,28 +220,35 @@ const frame = [
 			}
 		</div>
 	</div>
-	<dl class="atome-labels">
+	<ul class="atome-labels">
 		{
-			// Each label is a stop of its own for the keyboard: focused, it aims at its bague.
-			bagues.map((bague, rank) => (
-				<div
-					class:list={['atome-label', { 'atome-label--accent': bague.accent }]}
-					style={`--label-y: ${px(bague.height)}; --leader: ${px(BASE_RADIUS + 40 - bague.radius)}`}
-					data-bague={rank}
-					tabindex="0"
-				>
-					<dt class="mono atome-category">{categories[bague.category]}</dt>
-					<dd class="atome-tools-cell">
-						<ul class="atome-tools">
+			// From the top of the tower down, the way the page reads: the keyboard walks the labels in this order.
+			// Each label is a stop of its own for the keyboard: focused, it aims at its bague. A list item named
+			// by its category, its tools as its description, so a screen reader announces more than a group.
+			bagues
+				.map((bague, rank) => ({ bague, rank }))
+				.reverse()
+				.map(({ bague, rank }) => (
+					<li
+						class:list={['atome-label', { 'atome-label--accent': bague.accent }]}
+						style={`--label-y: ${px(bague.height)}; --leader: ${px(BASE_RADIUS + 40 - bague.radius)}`}
+						data-bague={rank}
+						tabindex="0"
+						aria-labelledby={`atome-category-${rank}`}
+						aria-describedby={`atome-tools-${rank}`}
+					>
+						<span class="mono atome-category" id={`atome-category-${rank}`}>
+							{categories[bague.category]}
+						</span>
+						<ul class="atome-tools" id={`atome-tools-${rank}`}>
 							{bague.items.map((item) => (
 								<li>{item}</li>
 							))}
 						</ul>
-					</dd>
-				</div>
-			))
+					</li>
+				))
 		}
-	</dl>
+	</ul>
 </div>
 
 <script>
@@ -299,47 +284,34 @@ const frame = [
 	];
 	const RADIUS_OUT = cubicBezier(0.5, 0, 0.25, 1);
 	const RADIUS_EASES = [RADIUS_OUT, RADIUS_OUT, 'none', cubicBezier(0.6, 0, 0.3, 1), 'none'];
-	const LABEL_EASE = cubicBezier(0.2, 0.7, 0.2, 1);
 	const NUCLEUS_EASE = cubicBezier(0.3, 1.6, 0.5, 1);
 	/** When the pastilles start going round their bague. */
 	const TRAVEL_START = 0.04;
-	/** When the enlarged drawing starts sliding back to its place, as the first bagues rise, and when it is there with the labels. */
-	const INTRO_LEAVE = 0.66;
-	const INTRO_END = 0.84;
 	/**
-	 * Once the tower is finished, the scroll lights its bagues one by one from the base, each for FOCUS_STEP,
-	 * the others dimmed to DIMMED; then they all come back, and the tower holds still once more.
+	 * Where the labels sit under the tower rather than beside it (the CSS's portrait layout), unless the
+	 * window is low (`LOW_WINDOW`), where the list stands beside the tower.
 	 */
-	const FOCUS_START = 1;
-	const FOCUS_STEP = 0.07;
-	const FOCUS_FADE = 0.025;
-	const FOCUS_HOLD = 0.05;
-	const DIMMED = 0.2;
-	/**
-	 * Where the labels sit under the tower rather than beside it (the CSS's portrait layout): during the
-	 * scene they share one row, only the lit bague's showing, so the list leaves the frame's height to the tower.
-	 */
-	const LABELS_BELOW = matchMedia('(orientation: portrait), (max-width: 639px), (max-height: 500px)');
+	const LABELS_BELOW = matchMedia('(orientation: portrait), (max-width: 639px)');
 	/**
 	 * A phone on its side: under the title, the frame would leave the tower a quarter of the window.
-	 * The frame starts at the Atome instead, and the title scrolls out above it.
+	 * The frame starts at the Atome instead, the title scrolls out above it, and the list stands beside the tower.
 	 */
 	const LOW_WINDOW = matchMedia('(orientation: landscape) and (max-height: 500px)');
-	/** How far the page scrolls, in screens, for the length of the building phase (0 to 1 on the timeline). */
-	const BUILD_SCREENS = 4;
+	/**
+	 * How far the page scrolls, in screens, while the section is pinned: the home page's pin budget gives
+	 * the Atome two at most (spec #133). The labels are read from the start; only the bagues need the scroll.
+	 */
+	const PIN_SCREENS = 2;
 	/** Every element whose transform the scene moves. */
-	const MOVED =
-		'.atome-tower, [data-choreography], .bague-plane, .bague-layer, .bague-track, .pastille-slot, .atome-label, .atome-nucleus';
-	/** Every element whose opacity the scene moves. */
-	const FADED =
-		'.atome-label, .atome-nucleus, .bague-side, .bague-top, .bague-side-accent, .bague-top-accent, .pastille-logo';
+	const MOVED = '[data-choreography], .bague-plane, .bague-layer, .bague-track, .pastille-slot, .atome-nucleus';
 
 	/** Breathing room kept above the pinned frame. */
 	const ROOM = 24;
 
 	/**
 	 * Fits the pinned frame to the screen: the tower takes the largest scale at which it fits the height
-	 * left under the title (or without it, in a low window) and above the statusline, without going past the width-fitting scale set in CSS. The label
+	 * left under the title (or without it, in a low window or with the list under the tower) and above the
+	 * statusline, without going past the width-fitting scale set in CSS. The label
 	 * text keeps its size. Returns how far into the section the pin starts. Reads layout, so it only runs
 	 * at setup and on refresh, never on a frame.
 	 */
@@ -351,7 +323,7 @@ const frame = [
 		// or below it in full, gives way to the column's width, up to the drawing's own size.
 		const cssScale = Number.parseFloat(style.getPropertyValue('--tower-scale'));
 		const columnScale = atome.clientWidth / Number.parseFloat(style.getPropertyValue('--tower-width'));
-		const widthScale = LABELS_BELOW.matches ? Math.max(cssScale, Math.min(1, columnScale)) : cssScale;
+		const widthScale = LABELS_BELOW.matches && !LOW_WINDOW.matches ? Math.max(cssScale, Math.min(1, columnScale)) : cssScale;
 		const frame =
 			innerHeight - (Number.parseFloat(getComputedStyle(document.documentElement).scrollPaddingBottom) || 0);
 		const padding = Number.parseFloat(getComputedStyle(section).paddingTop) || 0;
@@ -362,66 +334,18 @@ const frame = [
 		const frameEnd = section.querySelector('[data-atome-frame-end]') ?? atome;
 		const note = Math.max(0, frameEnd.getBoundingClientRect().bottom - bottom);
 		// What does not scale: the title above the Atome, the list below the tower in portrait, the note.
-		// The frame starts ROOM above the title, which stays in it for the whole scene; in a low window,
-		// ROOM above the Atome.
-		const frameTop = LOW_WINDOW.matches ? top - sectionTop : padding;
+		// The frame starts ROOM above the title, which stays in it for the whole scene. In a low window, or
+		// with the whole list under the tower, the title would leave the tower too small for a finger to aim
+		// at a band: the frame starts ROOM above the Atome, and the title scrolls out.
+		const titleOut = LOW_WINDOW.matches || LABELS_BELOW.matches;
+		const frameTop = titleOut ? top - sectionTop : padding;
 		const title = top - sectionTop - frameTop;
-		const list = bottom - top - towerHeight * cssScale;
+		// Beside the tower in a low window, the list takes no height from it.
+		const list = LOW_WINDOW.matches ? 0 : bottom - top - towerHeight * cssScale;
 
 		const scale = Math.min(widthScale, (frame - 2 * ROOM - title - list - note) / towerHeight);
 		atome.style.setProperty('--tower-scale', `${+scale.toFixed(3)}`);
 		return frameTop - ROOM;
-	}
-
-	/**
-	 * The largest the drawing is drawn in the middle of the frame before the tower rises, against its
-	 * size at scale 1: an absolute bound, so a phone's small tower may still open across the screen.
-	 */
-	const INTRO_MAX_SCALE = 2;
-	/** Share of the Atome's width the enlarged drawing may take. */
-	const INTRO_WIDTH_SHARE = 0.9;
-
-	/**
-	 * Where the tower box sits while the bagues swing, before the tower rises and the labels come in: the
-	 * axis, where the atom forms round its nucleus, is put at the centre of the room under the title (above
-	 * the statusline), and the drawing is enlarged as far as every early pose still fits around it. The box
-	 * scales from its top left corner. Reads layout, so it only runs at setup and refresh.
-	 */
-	function introFrame(section: HTMLElement, atome: HTMLElement, tower: HTMLElement, pinOffset: number) {
-		const style = getComputedStyle(atome);
-		const length = (name: string) => Number.parseFloat(style.getPropertyValue(name));
-		const scale = length('--tower-scale');
-		const [above, below, across] = ['--intro-above', '--intro-below', '--intro-across'].map(length);
-		const [axisX, axisY] = [length('--axis-x') * scale, length('--axis-y') * scale];
-		const root = document.documentElement;
-		const frame = innerHeight - (Number.parseFloat(getComputedStyle(root).scrollPaddingBottom) || 0);
-		const atomeBox = atome.getBoundingClientRect();
-		// The page column is centred, so its middle is the screen's. Read from the column, not the page:
-		// on a phone, a page made wider for a moment widens the layout viewport, and a drawing centred on
-		// that width would keep it wide.
-		// Where the Atome's top stands on screen while pinned: the pin holds the section's top pinOffset
-		// above the top of the window. The drawing centres in the room between the title and the note
-		// that closes the frame, so it never runs over either.
-		const sectionTop = section.getBoundingClientRect().top;
-		const atomeTop = atomeBox.top - sectionTop - pinOffset;
-		const frameEnd = section.querySelector('[data-atome-frame-end]');
-		const roomBottom = frameEnd ? Math.min(frame, frameEnd.getBoundingClientRect().top - sectionTop - pinOffset) : frame;
-		const [centreX, centreY] = [atomeBox.left + atome.clientWidth / 2, (atomeTop + roomBottom) / 2];
-		const boxLeft = atomeBox.left + tower.offsetLeft;
-		const boxTop = atomeTop + tower.offsetTop;
-		const grow = Math.max(
-			1,
-			Math.min(
-				INTRO_MAX_SCALE / scale,
-				(roomBottom - atomeTop) / 2 / (Math.max(above, below) * scale),
-				(atome.clientWidth * INTRO_WIDTH_SHARE) / (2 * across * scale),
-			),
-		);
-		return {
-			scale: grow,
-			x: centreX - boxLeft - axisX * grow,
-			y: centreY - boxTop - axisY * grow,
-		};
 	}
 
 	registerScene(() => {
@@ -430,40 +354,20 @@ const frame = [
 		if (!atome || !section) return;
 
 		const tower = atome.querySelector<HTMLElement>('.atome-tower')!;
-		// Before the screen fit measures, so a list stacked under the tower counts for a single row.
 		// `playing` until the tower stands finished: it answers nobody meanwhile (`src/atome/aim.ts`).
 		atome.dataset.atomeScene = 'playing';
 		// The scene reads all it needs before it writes anything, and pins its section last: every read
 		// that follows a write makes the browser compute the styles again, those of the whole section once
 		// the pin has moved it into its spacer. First, the transform of every element it moves.
 		readTransforms(atome.querySelectorAll(MOVED));
-		// Then the opacity of every element it fades, written back as is: a tween reads it from the
-		// element's own style from then on, never from the computed one.
-		gsap.set(atome.querySelectorAll(FADED), {
-			opacity: (_: number, element: Element) => Number(gsap.getProperty(element, 'opacity')),
-		});
+		const nucleus = atome.querySelector<HTMLElement>('.atome-nucleus');
+		// Then the nucleus's opacity, written back as is: a tween reads it from the element's own style from
+		// then on, never from the computed one.
+		gsap.set(nucleus, { opacity: Number(gsap.getProperty(nucleus, 'opacity')) });
 		// Before every refresh measures the pin, so the section has its fitted height by then.
 		let pinOffset = fitToScreen(section, atome);
-		let intro = introFrame(section, atome, tower, pinOffset);
-		/**
-		 * A refresh never invalidates the whole scene: undoing its 200 tweens and starting them again,
-		 * element by element, freezes a phone for a quarter of a second. Only what the screen decides is
-		 * taken again: the opening frame, and the labels' levels once the list has moved under the tower
-		 * or back beside it. The other tweens keep the values they were built with.
-		 */
-		let labelsBelow = LABELS_BELOW.matches;
-		const byLayout: gsap.core.Animation[] = [];
-		let reframe = false;
 		const refit = () => {
 			pinOffset = fitToScreen(section, atome);
-			const { x, y, scale } = intro;
-			intro = introFrame(section, atome, tower, pinOffset);
-			reframe ||= intro.x !== x || intro.y !== y || intro.scale !== scale;
-			// Before the refresh brings the scene back to where it stood: on its way, it starts them again.
-			if (LABELS_BELOW.matches !== labelsBelow) {
-				labelsBelow = LABELS_BELOW.matches;
-				for (const tween of byLayout) tween.invalidate();
-			}
 		};
 		ScrollTrigger.addEventListener('refreshInit', refit);
 
@@ -479,35 +383,12 @@ const frame = [
 		};
 
 		const bagues = atome.querySelectorAll<HTMLElement>('[data-choreography]');
-		const focusEnd = FOCUS_START + bagues.length * FOCUS_STEP + FOCUS_FADE;
-		const sceneLength = focusEnd + FOCUS_HOLD;
 
-		// One timeline over the whole pin: the tower is built from 0 to 1 in "seconds", then its bagues are lit
-		// in turn. Its ScrollTrigger comes once it is complete.
+		// One timeline over the whole pin: the tower is built from 0 to its last bague's end, then holds
+		// until 1. Its ScrollTrigger comes once it is complete.
 		const scene = gsap.timeline({ defaults: { ease: 'none' }, paused: true });
-		/** The tween the scene has just been given. */
-		const lastTween = () => {
-			const tween = scene.recent();
-			if (!(tween instanceof gsap.core.Tween)) throw new Error('Atome: the scene was given no tween');
-			return tween;
-		};
 
 		const choreographies = [...bagues].map((bague): Choreography => JSON.parse(bague.dataset.choreography!));
-		const labels = atome.querySelectorAll('.atome-label');
-		// Function-based, so a refresh after the phone turns takes the other layout's levels (`refit`).
-		const labelLevel = () => (LABELS_BELOW.matches ? 0 : 1);
-		const labelDimmed = () => (LABELS_BELOW.matches ? 0 : DIMMED);
-		for (const [rank, { end }] of choreographies.entries()) {
-			// Its label comes in as the bague takes its place in the tower; stacked under it, it waits for its bague to be lit.
-			scene.fromTo(
-				labels[rank],
-				{ opacity: 0, x: -14 },
-				{ opacity: () => labelLevel(), x: 0, ease: LABEL_EASE, duration: 0.06 },
-				end - 0.03,
-			);
-			byLayout.push(lastTween());
-		}
-		const nucleus = atome.querySelector('.atome-nucleus');
 		scene.fromTo(nucleus, { opacity: 0, scale: 0 }, { opacity: 1, scale: 1, ease: NUCLEUS_EASE, duration: 0.065 }, 0.44);
 		scene.fromTo(
 			nucleus,
@@ -568,66 +449,13 @@ const frame = [
 			scene.fromTo(bague.querySelector('.bague-track'), { rotation: -travel }, { rotation: 0, ...settle }, TRAVEL_START);
 		}
 
-		// Enlarged in the middle while the bagues swing; as the tower rises and the labels come in, the
-		// drawing slides back to its place in the tower's box, the labels to its right.
-		scene.fromTo(
-			tower,
-			{ x: () => intro.x, y: () => intro.y, scale: () => intro.scale },
-			{ x: 0, y: 0, scale: 1, ease: 'power2.inOut', duration: INTRO_END - INTRO_LEAVE },
-			INTRO_LEAVE,
-		);
-		const opening = lastTween();
-		// Once the refresh has brought the scene back to where it stood, the opening frame is taken again
-		// and laid down at the scene's time: before the tween starts, the refresh plays nothing on it.
-		const applyFrame = () => {
-			if (!reframe) return;
-			reframe = false;
-			const time = gsap.utils.clamp(0, opening.duration(), scene.time() - opening.startTime());
-			opening.invalidate().render(time, true, true);
-		};
-		ScrollTrigger.addEventListener('refresh', applyFrame);
-
-		// The bagues lit one by one: the lit one takes the accent, the others dim. The dimming goes on the
-		// layers and logos, never on the bague: an opacity below 1 on an element that preserves 3D flattens
-		// it, and its pastilles would cut the band. The accent is a layer laid over the bague: only its
-		// opacity moves, never a colour.
-		const parts = [...bagues].map((bague) => [...bague.querySelectorAll('.bague-side, .bague-top, .pastille-logo')]);
-		const accents = [...bagues].map((bague) => [...bague.querySelectorAll('.bague-side-accent, .bague-top-accent')]);
-		const others = <T,>(list: T[], rank: number) => list.filter((_, other) => other !== rank);
-		type Level = number | (() => number);
-		const fade = (targets: Element | Element[], from: Level, to: Level, at: number) => {
-			scene.fromTo(targets, { opacity: from }, { opacity: to, duration: FOCUS_FADE, immediateRender: false }, at);
-			if (typeof from === 'function' || typeof to === 'function') byLayout.push(lastTween());
-		};
-		const last = parts.length - 1;
-		const labelList = [...labels];
-		fade(others(parts, 0).flat(), 1, DIMMED, FOCUS_START);
-		fade(others(labelList, 0), labelLevel, labelDimmed, FOCUS_START);
-		fade(labelList[0], labelLevel, 1, FOCUS_START);
-		fade(accents[0], 0, 1, FOCUS_START);
-		for (let rank = 1; rank <= last; rank++) {
-			const at = FOCUS_START + rank * FOCUS_STEP;
-			fade(parts[rank - 1], 1, DIMMED, at);
-			fade(labelList[rank - 1], 1, labelDimmed, at);
-			fade(accents[rank - 1], 1, 0, at);
-			fade(parts[rank], DIMMED, 1, at);
-			fade(labelList[rank], labelDimmed, 1, at);
-			fade(accents[rank], 0, 1, at);
-		}
-		// The whole tower comes back. Under it, the last label stays: the row never ends empty.
-		fade(others(parts, last).flat(), DIMMED, 1, focusEnd - FOCUS_FADE);
-		fade(others(labelList, last), labelDimmed, labelLevel, focusEnd - FOCUS_FADE);
-		fade(accents[last], 1, 0, focusEnd - FOCUS_FADE);
-
 		// A hold on the finished tower before the page moves on: nothing moves past this point.
-		scene.set({}, {}, sceneLength);
+		scene.set({}, {}, 1);
 
 		const span = {
 			trigger: section,
 			start: () => `top+=${pinOffset} top`,
-			// The building phase is as long as the Frise's pin, so it doesn't rush past before its phases can
-			// be read; the bagues lit in turn come on top, at the same pace.
-			end: `+=${Math.round(BUILD_SCREENS * 100 * sceneLength)}%`,
+			end: `+=${PIN_SCREENS * 100}%`,
 		};
 		// The pin and the scene over the same span, but apart: at every refresh, ScrollTrigger plays the
 		// animation of a pin to its end and back, to see whether it moves the pin, which started all 200
@@ -668,8 +496,16 @@ const frame = [
 			onRefresh: markStanding,
 		});
 
-		// The keyboard reaching a label before the tower stands would focus a label not drawn yet: the page
-		// goes to the scene's end. Not for a click or a tap, which focus the label too. A frame later, once
+		// A refresh pauses the scroll's catch-up, and resumes it only if the scroll moves the scene: a phone
+		// turned on the finished tower lands the page before the scene, at the same progress of 0, and the
+		// bagues would stay halfway. Out of its span, the scene is brought to the end it stands at.
+		const settleOnRefresh = () => {
+			if (!played.isActive) scene.progress(played.progress);
+		};
+		ScrollTrigger.addEventListener('refresh', settleOnRefresh);
+
+		// The keyboard reaching a label before the tower stands would aim at a bague still on its way, and
+		// nothing answers then: the page goes to the scene's end, two screens at most. Not for a click or a tap, which focus the label too. A frame later, once
 		// the base has brought the focused element into view, and only if the focus has not moved on.
 		let scrollToEndFrame = 0;
 		const scrollToEndForLabel = ({ target }: FocusEvent) => {
@@ -688,7 +524,7 @@ const frame = [
 
 		return () => {
 			ScrollTrigger.removeEventListener('refreshInit', refit);
-			ScrollTrigger.removeEventListener('refresh', applyFrame);
+			ScrollTrigger.removeEventListener('refresh', settleOnRefresh);
 			atome.removeEventListener('focusin', scrollToEndForLabel);
 			cancelAnimationFrame(scrollToEndFrame);
 			promote(false);
@@ -707,12 +543,6 @@ const frame = [
 		position: relative;
 		height: calc(var(--tower-height) * var(--tower-scale));
 		margin-top: clamp(32px, 4vw, 56px);
-		/*
-		 * The enlarged opening drawing never widens the page: while a refresh measures, the tower can hold
-		 * its opening transform at another scale, and on a phone a page wider than the screen zooms the
-		 * layout viewport out, so every pin would be measured against a taller screen.
-		 */
-		overflow-x: clip;
 	}
 
 	/* The tower's box follows its scale, so the page around it is laid out for the scaled drawing. */
@@ -722,8 +552,6 @@ const frame = [
 		left: 0;
 		width: calc(var(--tower-width) * var(--tower-scale));
 		height: calc(var(--tower-height) * var(--tower-scale));
-		/* The scene enlarges and centres it from this corner before the tower rises. */
-		transform-origin: 0 0;
 		/* Chromium counts the unscaled boxes of the 3D layers as scrollable overflow; the scaled drawing fits the box. */
 		overflow: clip;
 	}
@@ -878,20 +706,6 @@ const frame = [
 		stroke-width: 0.6;
 	}
 
-	/* Only lit by the scene, one bague at a time: the finished tower carries no accent. */
-	.bague-top-accent,
-	.bague-side-accent {
-		opacity: 0;
-	}
-
-	.bague-top-accent .bague-band {
-		stroke: var(--color-accent);
-	}
-
-	.bague-side-accent .bague-side-band {
-		stroke: var(--color-accent-deep);
-	}
-
 	/* Sized like its logo: Chromium clips a flat element in a 3D context to its own box. */
 	.pastille {
 		top: -5px;
@@ -919,6 +733,8 @@ const frame = [
 	 */
 	.atome-labels {
 		margin: 0;
+		padding: 0;
+		list-style: none;
 	}
 
 	/* Placed in the Atome's box and linked to the scaled tower; the text itself never scales. */
@@ -928,17 +744,14 @@ const frame = [
 		top: calc((var(--axis-y) + var(--label-y)) * var(--tower-scale));
 		left: calc(var(--label-x) * var(--tower-scale));
 		right: 0;
-		/* A zero-height row centres its text on the bague's height, whatever the number of lines. */
-		display: flex;
-		flex-direction: column;
-		justify-content: center;
-		height: 0;
+		/* Centred on the bague's height, whatever the number of lines. */
+		transform: translateY(-50%);
 	}
 
 	.atome-label::before {
 		content: '';
 		position: absolute;
-		top: 0;
+		top: 50%;
 		left: calc(-12px - var(--leader-scaled));
 		width: var(--leader-scaled);
 		height: 0.6px;
@@ -948,7 +761,7 @@ const frame = [
 	.atome-label::after {
 		content: '';
 		position: absolute;
-		top: -1.2px;
+		top: calc(50% - 1.2px);
 		left: calc(-13.5px - var(--leader-scaled));
 		width: 3px;
 		height: 3px;
@@ -957,6 +770,7 @@ const frame = [
 	}
 
 	.atome-category {
+		display: block;
 		font-size: 12px;
 		line-height: 16px;
 		letter-spacing: 0.08em;
@@ -979,7 +793,7 @@ const frame = [
 		background: var(--color-accent);
 	}
 
-	/* Beside the tower a label is a row of no height, whose outline would be a line: its category carries the ring. */
+	/* The category carries the ring, the way a link carries it on its text. */
 	.atome-label:focus-visible {
 		outline: none;
 	}
@@ -987,10 +801,6 @@ const frame = [
 	.atome-label:focus-visible .atome-category {
 		outline: 2px solid var(--color-ink);
 		outline-offset: 3px;
-	}
-
-	.atome-tools-cell {
-		margin: 0;
 	}
 
 	.atome-tools {
@@ -1036,7 +846,8 @@ const frame = [
 	 * Portrait, too narrow for the labels beside the tower, or too low (a phone on its side: fitted to the
 	 * frame, the tower would bring the labels closer than their own height): the tower is centred on top
 	 * and the labels are listed below it, each a single run of text so the list stays short enough for
-	 * the pinned frame. Keep the query in step with the scene's (`LABELS_BELOW`).
+	 * the pinned frame, every label shown from the start. A low window then lays that list beside the
+	 * tower (below). Keep the queries in step with the scene's (`LABELS_BELOW`, `LOW_WINDOW`).
 	 */
 	@media (orientation: portrait), (max-width: 639px), (max-height: 500px) {
 		.atome {
@@ -1052,15 +863,13 @@ const frame = [
 			margin-top: 16px;
 		}
 
-		/* On the first label rather than the list, so the scene fades it in with it, clear of the drawing. */
 		.atome-label:first-child {
 			border-top: 1px solid var(--color-rule);
 		}
 
 		.atome-label {
 			position: static;
-			display: block;
-			height: auto;
+			transform: none;
 			padding: 6px 0 7px;
 			border-bottom: 1px solid var(--color-rule);
 		}
@@ -1070,30 +879,7 @@ const frame = [
 			content: none;
 		}
 
-		/* While the scene runs, the labels share one row, as tall as the longest: only the lit bague's shows. */
-		.atome[data-atome-scene] .atome-labels {
-			display: grid;
-		}
-
-		.atome[data-atome-scene] .atome-label {
-			grid-area: 1 / 1;
-		}
-
-		/* The label of an aimed bague takes the row from the one the scene left there. */
-		.atome[data-atome-scene]:has(.atome-label[data-aimed]) .atome-label:not([data-aimed]) {
-			visibility: hidden;
-		}
-
-		/*
-		 * The scene leaves the opacity it gave each label inline, 0 for all but the last: the one place
-		 * where the answer has to speak over the scene, which no other property can undo.
-		 */
-		.atome[data-atome-scene] .atome-label[data-aimed] {
-			opacity: 1 !important;
-		}
-
 		.atome-category,
-		.atome-tools-cell,
 		.atome-tools {
 			display: inline;
 		}
@@ -1106,6 +892,29 @@ const frame = [
 		.atome-tools {
 			font-size: 14px;
 			line-height: 20px;
+		}
+	}
+
+	/*
+	 * A low window (a phone on its side): under the tower, the list would leave it no height at all. It
+	 * stands beside it instead, every row whole, the tower fitted to the frame's height by the scene.
+	 */
+	@media (orientation: landscape) and (max-height: 500px) {
+		.atome {
+			display: flex;
+			align-items: center;
+			gap: 24px;
+		}
+
+		.atome-tower {
+			flex: none;
+			margin-inline: 0;
+		}
+
+		.atome-labels {
+			flex: 1;
+			min-width: 0;
+			margin-top: 0;
 		}
 	}
 

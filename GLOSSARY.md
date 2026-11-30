@@ -13,7 +13,7 @@ Scène la plus simple : un élément entre dans la vue et anime une fois vers so
 Animation qui ne dépend ni du défilement ni d'un état JS : survol, défilement du bandeau, transition entre pages. Elle reste en CSS (les transitions entre pages sont des view transitions cross-document). Le chargement de l'accueil n'en fait plus partie : c'est l'Intro.
 
 **Détail**
-La réponse de la page à un geste du visiteur (appui, survol, tap, sélection, focus), là où une scène répond au défilement : le nom qui sort du calage, la bague visée, l'adresse copiée, les modes de la statusline, la Traîne. Il s'enregistre auprès du socle d'animation comme une scène, mais existe quelle que soit la préférence de mouvement : il ne fait qu'écouter, et répond d'un coup en mouvement réduit. Sans JS, la page reste à son État final. Un détail qui écrit dans la statusline passe par sa seule voie d'écriture, qui rend la ligne à l'affichage courant et n'annonce rien aux lecteurs d'écran.
+La réponse de la page à un geste du visiteur (appui, survol, tap, sélection, focus), là où une scène répond au défilement : le nom qui sort du calage, la bague visée, l'adresse copiée, les modes de la statusline, la Traîne. Il s'enregistre auprès du socle d'animation comme une scène, mais existe quelle que soit la préférence de mouvement : il ne fait qu'écouter, et répond d'un coup en mouvement réduit. Sans JS, la page reste à son État final. Un détail qui écrit dans la statusline passe par sa seule voie d'écriture, qui rend la ligne à l'affichage courant et n'annonce rien aux lecteurs d'écran. Son message prend la place de la branche et du nom de fichier ; sous 1041 px, il emprunte aussi le côté droit, `:wq` compris, le temps qu'il reste.
 _À éviter_ : micro-interaction, easter egg.
 
 **Intro**
@@ -40,12 +40,16 @@ _À éviter_ : SFX, sound design, ASMR, mute.
 Le rôle de l'Intro auprès du socle : seule construite au chargement. Les pièces volant sur le compositeur, elle libère les scènes et l'Accroche dès que polices et images sont en place (`idle`), pendant l'assemblage : l'Intro finie, la page défile sans attendre. Sans Intro, elles sont construites une fois polices et images en place (ADR 0001).
 
 **Accroche**
-La phrase du hero (« Je construis les cartes de votre réseau électrique. »), réécrite en Vim d'une version à l'autre : chaque version parle à un public. Minuteries en JS, pas une scène : elle attend la fin de l'Intro, se fige hors de l'écran et sous la Pause, et ne démarre pas en mouvement réduit. Son état final est la première version ; les lecteurs d'écran lisent une phrase stable.
+La phrase du hero (« Je construis les cartes de votre réseau électrique. »), réécrite en Vim d'une version à l'autre : chaque version parle à un public. Quatre versions, pour les seuls publics SIG, industrie et équipes produit. Minuteries en JS, pas une scène : elle attend la fin de l'Intro, se fige hors de l'écran et sous la Pause, et ne démarre pas en mouvement réduit. Son état final est la première version ; les lecteurs d'écran lisent une phrase stable.
 _À éviter_ : lede (réservé au code), typewriter.
 
 **Pause**
-L'interrupteur de la statusline, à côté de `NORMAL`, qui fige le bandeau et l'Accroche puis les relance (WCAG 2.2.2). Une case à cocher native : le bandeau s'arrête même sans JS ; l'Accroche revient entière, au repos, sur sa version courante, et reprend de là. Le choix est retenu par visiteur. Seule partie de la statusline exposée aux lecteurs d'écran.
+L'interrupteur de la statusline, à côté de `NORMAL`, qui fige le bandeau et l'Accroche puis les relance (WCAG 2.2.2). Une case à cocher native : le bandeau s'arrête même sans JS ; l'Accroche revient entière, au repos, sur sa version courante, et reprend de là. Le choix est retenu par visiteur. L'une des deux parties de la Statusline exposées aux lecteurs d'écran, avec le `:wq`.
 _À éviter_ : bouton play/pause, stop.
+
+**Statusline**
+La rangée d'encre fixée au bas de la fenêtre, sur toutes les pages, à la manière de Vim : le mode, la Pause, la branche, le fichier, le lever et le coucher du soleil, la position (`Bas`) et le `:wq` vermillon. Le `:wq` est un lien vers le Contact de l'accueil, nommé « Contact », atteignable à tout moment du défilement. Décorative pour les lecteurs d'écran, sauf deux parties : la Pause et ce lien. Elle ne nomme plus le Papier en cours, qui se lit dans le Nuancier.
+_À éviter_ : barre d'état, footer.
 
 **Voile** _(retiré)_
 La couche papier opaque qui couvrait la fenêtre pendant l'ancienne Intro (Fuseaux, ADR 0005). L'Établi s'assemble à découvert (ADR 0012).
@@ -87,17 +91,17 @@ _À éviter_ : morphing, traduction animée.
 ## Parcours
 
 **Frise**
-La scène de la section Parcours : la carrière dessinée en graphe de commits sur un plan incliné, sur l'aplat sombre. À l'état final, le graphe est droit dans une bande qui défile à l'horizontale (ADR 0003).
+The scene of the Parcours section: the career drawn as a graph of commits on a tilted plane, over the dark aplat. It opens on HEAD and goes back in time to `init`, pinned for two screens at most. At the final state, the graph runs straight in a strip that scrolls horizontally, HEAD at its start (ADR 0003).
 _À éviter_ : timeline, git graph.
 
 **commit**
-Une étape de la Frise : le bac (`init`), un poste, un stage, une mission, ou une fusion qui ramène une branche sur `main`.
+A step of the Frise: the diploma (`init`), a job, an internship, a mission, or a merge that brings a branch back to `main`. Commits read newest first; a label gives the date and the name in plain words, never the branch's name. Once the scene reaches a commit, it stays lit: at the end, every commit is at full opacity.
 
 **branche**
 Une formation : elle part de `main` à son début et y revient par le poste qui la suit, ou par une fusion sans étiquette.
 
 **HEAD**
-Le point courant de la progression dans la Frise ; à l'état final, le dernier commit, daté « aujourd'hui ».
+The newest commit, dated "today": the current job. The Frise opens on it, at full opacity, in the scene as at the final state.
 
 ## Stack
 

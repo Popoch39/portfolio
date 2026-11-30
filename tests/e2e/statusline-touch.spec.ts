@@ -48,7 +48,7 @@ test.describe('the statusline answers a finger', () => {
 
 		expect(await followed()).toBe(1);
 		await expect(message(page)).toBeHidden();
-		await expect(statusline(page).locator('.paper')).toBeVisible();
+		await expect(statusline(page).getByRole('link', { name: 'Contact', exact: true })).toBeVisible();
 	});
 
 	test('the tapped address is on the clipboard', async ({ page }) => {

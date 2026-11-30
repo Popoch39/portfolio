@@ -1,10 +1,10 @@
 ---
 /**
  * Frise: the career as a git graph on a plane tilted backwards, over a full-width dark band.
- * This markup is its final state (ADR 0003): the graph runs straight from left to right, fully built,
- * in a strip that scrolls horizontally under a fixed camera.
+ * This markup is its final state (ADR 0003): the graph runs straight, fully built, from HEAD on the
+ * left back to `init` on the right, in a strip that scrolls horizontally under a fixed camera.
  * The scene pins the section, turns the graph onto the −22° diagonal and lets the vertical scroll
- * move HEAD along it, the camera following.
+ * move the reading point along it, back in time from HEAD, the camera following.
  */
 import SectionHeading from './SectionHeading.astro';
 import { careerGraph, type Lane, onMain, person, salariedPositions, yearsOfExperience } from '../data/profile';
@@ -19,9 +19,13 @@ interface Props {
 const { lang, number, titleId } = Astro.props;
 const t = dictionary(lang).frise;
 
-const { commits, branches, aside } = careerGraph(lang);
+const { commits, branches } = careerGraph(lang);
 const cities = [...new Set(salariedPositions(lang).map((position) => position.city)), person.city];
 const summary = t.summary(yearsOfExperience(lang), cities);
+// In plain words: the branch names are git's, the graph's shape says the rest.
+const aside = t.aside(salariedPositions(lang).length, branches.length);
+// Newest first: a visitor reads the current job on entering, and stops once they know enough.
+const newestFirst = [...commits].reverse();
 
 // Plane geometry, in px before the tilt: `main` runs along y = 0, the branches behind it.
 const SPAN = 3600;
@@ -34,17 +38,19 @@ const MARGIN = 20;
 /** Horizontal reach of the curve between `main` and a branch, at most. */
 const CURVE = 180;
 const width = START + SPAN + END;
-const x = (position: number) => Math.round(START + position * SPAN);
+/** HEAD (position 1) stands at the start of the strip, `init` (position 0) at its end. */
+const x = (position: number) => Math.round(START + (1 - position) * SPAN);
 const y = (lane: Lane) => (onMain(lane) ? 0 : -LANE);
 
 const graph = [
-	`M ${x(0)} 0 H ${x(1)}`,
+	`M ${x(1)} 0 H ${x(0)}`,
+	// Drawn from left to right, so from the merge back to the fork: the strip runs back in time.
 	...branches.map((branch) => {
 		const [fork, open, merge] = [x(branch.fork), x(branch.open), x(branch.merge)];
-		const back = Math.max(x(branch.last), merge - CURVE);
-		const out = (open - fork) / 2;
-		const home = (merge - back) / 2;
-		return `M ${fork} 0 C ${fork + out} 0 ${open - out} ${-LANE} ${open} ${-LANE} H ${back} C ${back + home} ${-LANE} ${merge - home} 0 ${merge} 0`;
+		const back = Math.min(x(branch.last), merge + CURVE);
+		const out = (fork - open) / 2;
+		const home = (back - merge) / 2;
+		return `M ${merge} 0 C ${merge + home} 0 ${back - home} ${-LANE} ${back} ${-LANE} H ${open} C ${open + out} ${-LANE} ${fork - out} 0 ${fork} 0`;
 	}),
 ].join(' ');
 const graphTop = -LANE - MARGIN;
@@ -74,12 +80,12 @@ const geometry = [
 				<div class="frise-grid" data-frise-grid></div>
 			</div>
 			<div class="frise-graph-layer">
-				<div class="frise-plane" data-frise-plane data-width={width} data-head-from={x(0)} data-head-to={x(1)}>
+				<div class="frise-plane" data-frise-plane data-width={width} data-travel-from={x(1)} data-travel-to={x(0)}>
 					<div class="frise-camera" data-frise-camera>
 						<svg class="frise-graph frise-ahead" aria-hidden="true" {...graphBox}>
 							<path d={graph} />
 						</svg>
-						{/* A window over the trail: they slide in opposite directions, so the trail stays put and shows up to HEAD. */}
+						{/* A window over the trail: they slide in opposite directions, so the trail stays put and shows up to the reading point. */}
 						<div class="frise-trail" aria-hidden="true" data-frise-trail>
 							<svg class="frise-graph" {...graphBox} data-frise-trail-graph>
 								<path d={graph} />
@@ -87,14 +93,14 @@ const geometry = [
 						</div>
 						<svg class="frise-graph" aria-hidden="true" {...graphBox}>
 							{
-								commits.map((commit) => (
+								newestFirst.map((commit) => (
 									<circle cx={x(commit.position)} cy={y(commit.lane)} r="7.5" data-kind={commit.kind} />
 								))
 							}
 						</svg>
 						{/* Laid over the hollow dots, so that filling one is a change of opacity, not of colour. A merge stays hollow. */}
 						{
-							commits
+							newestFirst
 								.filter((commit) => commit.kind !== 'merge')
 								.map((commit) => (
 									<span
@@ -108,7 +114,7 @@ const geometry = [
 						}
 						<ol class="frise-commits">
 							{
-								commits
+								newestFirst
 									.filter((commit) => !commit.unlabeled)
 									.map((commit) => (
 										<li
@@ -120,7 +126,6 @@ const geometry = [
 											<div class="commit-card">
 												<p class="mono commit-meta">
 													{commit.datetime ? <time datetime={commit.datetime}>{commit.date}</time> : commit.date}
-													{` · ${commit.lane}`}
 												</p>
 												<p class="commit-title">
 													{commit.titleExpansion ? <abbr title={commit.titleExpansion}>{commit.title}</abbr> : commit.title}
@@ -153,30 +158,23 @@ const geometry = [
 <script>
 	import { gsap, readTransforms, registerScene, SCENE_SCRUB, ScrollSmoother, type ScrollTrigger } from '../animation/base';
 
-	/** Pinning length, in window heights (400svh). */
-	const PIN_HEIGHTS = 4;
+	/** Pinning length, in window heights (200svh): two screens at most, the budget of the home page (#133). */
+	const PIN_HEIGHTS = 2;
 
-	// Cues, in plane px of HEAD travel (the mock-up's 440 px a year).
-	/** How far ahead of HEAD a label starts brightening from its floor. */
+	// Cues, in plane px of the reading point's travel (the mock-up's 440 px a year), back in time from HEAD.
+	/** How far ahead of the reading point a label starts brightening from its floor. */
 	const NEARING = 500;
-	/** How close HEAD gets before a label lights up and its dot fills. */
+	/** How close the reading point gets before a label lights up and its dot fills. */
 	const LIGHT_UP = 14;
 	/** The smoother can stop a hair short of a commit, the end of the travel included: cues land just before. */
 	const ARRIVAL = 2;
-	/** How far HEAD travels while a pole rises, before reaching its commit. */
+	/** How far the reading point travels while a pole rises, before reaching its commit. */
 	const RISE = 80;
-	/** How far past the next commit a label takes to fade to its floor. */
-	const FADE_OUT = 220;
 	/** A lowered pole, as a share of its height (the mock-up's 18 of 138 px): its foot stays on the plane. */
 	const LOWERED = 0.13;
-	/** Far ahead of HEAD: discreet, never hidden, so that the way ahead reads without crowding the active label. */
+	/** Far ahead of the reading point: discreet, never hidden, so that the way ahead reads without crowding the active label. */
 	const FAR_OPACITY = 0.25;
 	const AHEAD_OPACITY = 0.4;
-	/**
-	 * Past labels stay AA: set as the floor for the former palette, the muted lines still keep about
-	 * 7:1 on the dark aplat at this opacity; kept so that the fade does not change.
-	 */
-	const PAST_OPACITY = 0.93;
 
 	interface Keyframe {
 		at: number;
@@ -205,8 +203,8 @@ const geometry = [
 			place: legend.querySelector<HTMLElement>('[data-legend-place]'),
 		};
 		const width = Number(plane.dataset.width);
-		const from = Number(plane.dataset.headFrom);
-		const to = Number(plane.dataset.headTo);
+		const from = Number(plane.dataset.travelFrom);
+		const to = Number(plane.dataset.travelTo);
 
 		// The cards ride on the poles, whose height follows the framing (media queries): the only values of
 		// the scene that depend on the layout. The poles are all measured at once, here and when a refresh
@@ -228,7 +226,7 @@ const geometry = [
 
 		// The diagonal and the hidden overflow come from CSS: the attribute goes away with the context.
 		section.dataset.scene = '';
-		// The camera places the graph under HEAD: a scrolled strip would shift it off its cues. Find-in-page,
+		// The camera places the graph under the reading point: a scrolled strip would shift it off its cues. Find-in-page,
 		// or a smooth keyboard scroll begun at the final state (Firefox), can still scroll it.
 		const keepBandStill = () => {
 			if (band.scrollLeft) band.scrollLeft = 0;
@@ -240,12 +238,12 @@ const geometry = [
 		const bandAttributes = ['tabindex', 'role', 'aria-label'].map((name) => [name, band.getAttribute(name)] as const);
 		for (const [name] of bandAttributes) band.removeAttribute(name);
 
-		// Written only when HEAD reaches another commit: text changes cost a layout, never per frame.
+		// Written only when the reading point reaches another commit: text changes cost a layout, never per frame.
 		// Each line is a fresh element: a line that wraps differently would otherwise push the others,
 		// a layout shift; new content is not one. The legend's box keeps its height whatever the text (CSS).
 		let active = -1;
-		const showActiveCommit = (head: number) => {
-			const index = Math.max(0, commits.findLastIndex((commit) => commit.x <= head + 0.5));
+		const showActiveCommit = (reading: number) => {
+			const index = Math.max(0, commits.findLastIndex((commit) => commit.x <= reading + 0.5));
 			if (index === active) return;
 			active = index;
 			for (const key of ['meta', 'title', 'place'] as const) {
@@ -272,7 +270,7 @@ const geometry = [
 			? { trigger: pinTrack, end: () => `bottom top+=${section.offsetHeight}` }
 			: { trigger: section, pin: true, end: `+=${PIN_HEIGHTS * 100}%` };
 
-		// The timeline counts in plane px of HEAD travel: a commit's cue sits at its distance from the start.
+		// The timeline counts in plane px of the reading point's travel: a commit's cue sits at its distance from the start.
 		const travel = to - from;
 		const timeline = gsap.timeline({
 			defaults: { ease: 'none', duration: travel },
@@ -288,7 +286,7 @@ const geometry = [
 			},
 			onUpdate: () => showActiveCommit(from + travel * timeline.progress()),
 		});
-		// HEAD stays under the camera: the plane slides back by as much as HEAD moves forward.
+		// The reading point stays under the camera: the plane slides back by as much as it moves forward.
 		timeline
 			.fromTo('[data-frise-camera]', { x: -from }, { x: -to }, 0)
 			.fromTo('[data-frise-trail]', { x: from - width }, { x: to - width }, 0)
@@ -304,7 +302,7 @@ const geometry = [
 		);
 
 		/**
-		 * Lays a property's keyframes along HEAD's travel, eased into each key; keys before the start are
+		 * Lays a property's keyframes along the reading point's travel, eased into each key; keys before the start are
 		 * clipped. Values are in `unit`s, read again when the tweens start over (`measurePoles`).
 		 */
 		const track = (target: Element, property: string, keys: Keyframe[], unit = () => 1) => {
@@ -331,23 +329,20 @@ const geometry = [
 			}
 		};
 
-		/** When HEAD reaches a commit, on the timeline. */
+		/** When the reading point reaches a commit, on the timeline. */
 		const cue = (element: HTMLElement) => Number(element.dataset.x) - from - ARRIVAL;
 		labels.forEach((label, i) => {
 			const at = cue(label);
-			const next = i + 1 < labels.length ? cue(labels[i + 1]) : Number.POSITIVE_INFINITY;
-			// Lit while active, until the next commit takes over; discreet ahead, faded behind but readable.
+			// Discreet ahead, lit once reached and for good: at the end of the scene, every commit reads at full opacity.
 			track(label, 'opacity', [
 				{ at: at - NEARING, value: FAR_OPACITY },
 				{ at: at - LIGHT_UP, value: AHEAD_OPACITY },
 				{ at, value: 1 },
-				{ at: next, value: 1 },
-				{ at: next + FADE_OUT, value: PAST_OPACITY },
 			]);
 			const pole = poles[i];
 			const card = label.querySelector<HTMLElement>('.commit-card');
 			if (!pole || !card) return;
-			// The pole rises as HEAD comes, the card riding on top of it; its height follows the framing.
+			// The pole rises as the reading point comes, the card riding on top of it; its height follows the framing.
 			track(pole, 'scaleY', [
 				{ at: at - RISE, value: LOWERED },
 				{ at, value: 1, ease: 'power3.out' },
@@ -390,7 +385,7 @@ const geometry = [
 		--frise-perspective: 1100px;
 		/* Narrower on a small phone: the first card, 120px into the strip, must end inside the window. */
 		--frise-card: min(240px, 100vw - 136px);
-		/* Where `main` crosses the band: HEAD in the scene, the strip's line at the final state. */
+		/* Where `main` crosses the band: the reading point in the scene, the strip's line at the final state. */
 		--frise-scene-x: min(40%, 100% - var(--frise-card) - var(--page-gutter));
 		/*
 		 * The band spans the whole aplat, so that the grid runs behind the heading too, but the graph is
@@ -450,7 +445,7 @@ const geometry = [
 
 	/*
 	 * Short phone upright: the heading leaves about 340px of band, to share between the active card
-	 * on its pole and the legend below HEAD.
+	 * on its pole and the legend below the reading point.
 	 */
 	@media (orientation: portrait) and (max-height: 700px) {
 		.frise {
@@ -469,7 +464,7 @@ const geometry = [
 
 	/*
 	 * Phone on its side: about 160px of band under the heading. `main` comes down near the statusline,
-	 * the poles shorten, and HEAD moves to the middle so that the legend, to its left, stays low
+	 * the poles shorten, and the reading point moves to the middle so that the legend, to its left, stays low
 	 * enough to clear the heading.
 	 */
 	@media (orientation: landscape) and (max-height: 500px) {
@@ -514,7 +509,7 @@ const geometry = [
 		overflow-x: auto;
 		overflow-y: hidden;
 		perspective: var(--frise-perspective);
-		/* Above HEAD, so that the graph runs away from the camera on both sides of it. */
+		/* Above the reading point, so that the graph runs away from the camera on both sides of it. */
 		perspective-origin: var(--frise-scene-x) var(--frise-eye-y);
 		scrollbar-color: var(--color-on-dark-muted) transparent;
 	}
@@ -536,14 +531,14 @@ const geometry = [
 		transform-style: preserve-3d;
 	}
 
-	/* Moved by the scene so that HEAD stays under the camera. */
+	/* Moved by the scene so that the reading point stays under the camera. */
 	.frise-camera {
 		position: absolute;
 		inset: 0;
 		transform-style: preserve-3d;
 	}
 
-	/* HEAD stands at the plane's origin, the graph runs up to the right of it. */
+	/* The reading point stands at the plane's origin, the older graph runs up to the right of it. */
 	.frise[data-scene] {
 		--frise-turn: -22deg;
 	}
@@ -623,7 +618,7 @@ const geometry = [
 		stroke-linecap: round;
 	}
 
-	/* The way ahead of HEAD, under the built trail: only the scene leaves part of it unbuilt. */
+	/* The way ahead of the reading point, under the built trail: only the scene leaves part of it unbuilt. */
 	.frise-ahead {
 		display: none;
 	}

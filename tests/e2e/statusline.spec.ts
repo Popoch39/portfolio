@@ -33,7 +33,7 @@ function rowFaults(page: Page) {
 			}
 		}
 		// What the visitor acts on or reads the state from never gives way.
-		for (const kept of document.querySelectorAll('#statusline :is([data-vim-mode], .pause, .paper)')) {
+		for (const kept of document.querySelectorAll('#statusline :is([data-vim-mode], .pause, .wq)')) {
 			if (!onRow(kept)) faults.push(`${kept.classList[0]} has left the row`);
 		}
 		return faults;

@@ -14,7 +14,7 @@ export const meta = {
 	home: {
 		title: 'Louis Pocheron — Développeur web & SIG à Besançon',
 		description:
-			'Sites vitrines, boutiques en ligne et prise de rendez-vous pour les commerces locaux ; cartographie SIG pour l’énergie et les collectivités. À Besançon.',
+			'Concepteur & développeur d’applications SIG : cartographie pour l’énergie et les collectivités, API, back-offices et outils de terrain. À Besançon.',
 	},
 	notFound: {
 		title: 'Page introuvable — Louis Pocheron',
@@ -152,24 +152,6 @@ const education: Education[] = [
  */
 const services: Service[] = [
 	{
-		title: 'Site vitrine',
-		audience: 'restaurants, cafés, boulangeries, gîtes et chambres d’hôtes',
-		what: 'Le site vitrine de votre restaurant, le site de votre gîte : la carte ou les chambres, les horaires, l’accès, les photos et un moyen de vous joindre, lisibles d’abord sur un téléphone.',
-		how: 'Un site rapide et bien référencé sur les recherches locales, à Besançon et alentour, construit comme celui-ci.',
-	},
-	{
-		title: 'Boutique en ligne',
-		audience: 'commerces de proximité',
-		what: 'La boutique en ligne de votre commerce : le catalogue, le paiement, le retrait en magasin ou la livraison.',
-		how: 'Pour les commerces de Besançon qui veulent vendre en dehors de leurs heures d’ouverture, sans dépendre d’une place de marché.',
-	},
-	{
-		title: 'Prise de rendez-vous',
-		audience: 'artisans, coiffeurs et instituts',
-		what: 'La prise de rendez-vous de votre salon ou de votre atelier : vos clients choisissent un créneau en ligne, à toute heure, et vous gardez la main sur votre agenda.',
-		how: 'Moins d’appels pendant que vous travaillez, pour les artisans et les salons de Besançon et des environs.',
-	},
-	{
 		title: 'Cartographie & SIG',
 		audience: 'grands comptes de l’énergie, mairies et collectivités',
 		what: 'Les cartes de votre réseau électrique, la carte de votre commune : des données géographiques lisibles dans le navigateur, du serveur de tuiles à l’interface.',
@@ -221,16 +203,12 @@ export const content = {
 		after: '.',
 		versions: [
 			{ what: 'les cartes', whose: 'réseau électrique', audience: 'les grands comptes de l’énergie' },
-			{ what: 'le site', whose: 'gîte', audience: 'les gîtes et chambres d’hôtes' },
-			{ what: 'la boutique en ligne', whose: 'commerce', audience: 'les commerces de proximité' },
-			{ what: 'le site vitrine', whose: 'restaurant', audience: 'les restaurants, cafés et boulangeries' },
-			{ what: 'la prise de rendez-vous', whose: 'salon', audience: 'les artisans, coiffeurs et instituts' },
-			{ what: 'l’API', whose: 'back-office', audience: 'les équipes produit' },
 			{ what: 'la carte', whose: 'commune', audience: 'les mairies et collectivités' },
 			{ what: 'l’outil', whose: 'équipe terrain', audience: 'les métiers de terrain' },
+			{ what: 'l’API', whose: 'back-office', audience: 'les équipes produit' },
 		],
 		summary:
-			'Je construis des cartes, des sites vitrines, des boutiques en ligne, des prises de rendez-vous, des API et des outils : pour votre réseau électrique, votre gîte, votre commerce, votre restaurant, votre salon, votre back-office, votre commune ou votre équipe terrain.',
+			'Je construis les cartes de votre réseau électrique et de votre commune, l’outil de votre équipe terrain et l’API de votre back-office.',
 	},
 	/** The end of a period still running, and HEAD's date on the Frise. */
 	today: 'aujourd’hui',
@@ -287,8 +265,6 @@ export const sky = {
 
 export const statusline = {
 	file: '~/louis/portfolio.md',
-	/** Before the code of the paper in force, as the statusline names it. */
-	paper: 'papier',
 	/** Vim's position in the buffer, at its end. */
 	bottom: 'Bas',
 	/** After the sunrise and sunset, for screen readers only. */
@@ -321,6 +297,7 @@ export const nuancier = {
 export const frise = {
 	title: 'Parcours',
 	bandLabel: 'Frise du parcours',
+	aside: (jobs: number, trainings: number) => `${jobs} postes · ${trainings} formations`,
 	summary: (years: number, cities: string[]) => `~${years} ans d’expérience · ${cities.join(' & ')}`,
 };
 
@@ -334,7 +311,6 @@ export const stackSection = {
 export const contact = {
 	title: 'Contact',
 	lede: 'Un projet carto, une API, une interface React ? Écrivez-moi.',
-	propose: 'proposer un café',
 	nvimConfig: 'Config Neovim',
 };
 
@@ -406,6 +382,8 @@ export const notFound = {
 	status: 'E486: Pattern not found',
 	lede: 'Cette page n’existe pas, ou plus.',
 	back: 'Retour à l’accueil',
+	/** The home page's Contact, beside the way back. */
+	contact: 'Me contacter',
 };
 
 export const fr = {

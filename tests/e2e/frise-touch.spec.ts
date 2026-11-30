@@ -7,7 +7,7 @@ import {
 	friseFraming,
 	friseLegend,
 	friseSection,
-	headOnScreen,
+	initOnScreen,
 	PIN_HEIGHTS,
 	recordLayoutShifts,
 	sceneStart,
@@ -60,14 +60,14 @@ for (const { width, height } of PHONES) {
 			const start = await sceneStart(page);
 
 			await scrollToScene(page, start, 0);
-			await expect(friseLegend(page)).toContainText('Baccalauréat');
-			expectFramed(await friseFraming(page));
-			expectReadable(await friseFraming(page), /Baccalauréat/);
-
-			await scrollToScene(page, start, 1);
 			await expect(friseLegend(page)).toContainText('HEAD');
 			expectFramed(await friseFraming(page));
 			expectReadable(await friseFraming(page), /HEAD/);
+
+			await scrollToScene(page, start, 1);
+			await expect(friseLegend(page)).toContainText('Baccalauréat');
+			expectFramed(await friseFraming(page));
+			expectReadable(await friseFraming(page), /Baccalauréat/);
 		});
 
 		test('final state: framed, the strip scrolls sideways under the finger, not the page', async ({ page }) => {
@@ -76,7 +76,7 @@ for (const { width, height } of PHONES) {
 			await page.evaluate(() => document.fonts.ready);
 			await page.evaluate(() => document.querySelector('#parcours')?.scrollIntoView());
 			expectFramed(await friseFraming(page));
-			expectReadable(await friseFraming(page), /Baccalauréat/);
+			expectReadable(await friseFraming(page), /HEAD/);
 
 			const box = await friseBand(page).boundingBox();
 			if (!box) throw new Error('strip missing');
@@ -119,21 +119,21 @@ for (const { width, height } of PHONES) {
 test.describe('Frise under a finger, scrolling', () => {
 	test.use({ ...finger, viewport: PHONES[1], reducedMotion: 'no-preference' });
 
-	test('swiping moves HEAD forward and back, the section pinned and the page scrolled natively', async ({
+	test('swiping moves the reading point forward and back, the section pinned and the page scrolled natively', async ({
 		page,
 	}) => {
 		await page.goto('/');
 		await scrollToScene(page, await sceneStart(page), 0.2);
-		const before = await headOnScreen(page);
+		const before = await initOnScreen(page);
 
 		await swipeUp(page, 400);
-		await expect.poll(() => headOnScreen(page)).toBeLessThan(before - 30);
+		await expect.poll(() => initOnScreen(page)).toBeLessThan(before - 30);
 		expect(Math.abs(await topOnceStill(friseSection(page)))).toBeLessThanOrEqual(1);
 		await expectNativeScrolling(page);
-		const forward = await headOnScreen(page);
+		const forward = await initOnScreen(page);
 
 		await swipeUp(page, -300);
-		await expect.poll(() => headOnScreen(page)).toBeGreaterThan(forward + 20);
+		await expect.poll(() => initOnScreen(page)).toBeGreaterThan(forward + 20);
 		expect(Math.abs(await topOnceStill(friseSection(page)))).toBeLessThanOrEqual(1);
 	});
 

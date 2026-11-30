@@ -150,8 +150,8 @@ const SWITCH = 2_000;
 const CLOSING = 2_500;
 
 /**
- * From the bottom of the page, the Contact's « proposer un café » brings the Café back and opens its form;
- * the visitor fills it, switches to visio and back, then closes it. A phase of its own: the observer that
+ * From the bottom of the page, the Café's « Proposer un café », focused and pressed from the keyboard, brings the
+ * Café back and opens its form; the visitor fills it, switches to visio and back, then closes it. A phase of its own: the observer that
  * marks the scene sections stops first, so the way back through the Café is the form's.
  */
 async function useCafeForm(page: Page, profile: Profile) {
@@ -163,7 +163,10 @@ async function useCafeForm(page: Page, profile: Profile) {
 	const section = page.locator('[data-cafe]');
 	const form = section.getByRole('form');
 
-	await press(page.locator('#contact a[data-cafe-propose]'));
+	// From the keyboard: a pointer would have Playwright scroll the fixed wrapper under it, which the smoother puts back.
+	const propose = section.getByRole('button', { name: 'Proposer un café', exact: true });
+	await propose.focus();
+	await page.keyboard.press('Enter');
 	await page.waitForTimeout(OPENING);
 	const name = form.getByRole('textbox', { name: 'Nom', exact: true });
 	await expect(name, 'the form did not open with Nom in hand').toBeFocused();

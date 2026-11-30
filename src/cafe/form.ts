@@ -54,7 +54,6 @@ registerDetail(() => {
 	const links = [...(section?.querySelectorAll<HTMLAnchorElement>('a[data-cafe-open]') ?? [])];
 	if (!section || !template || !restBlock || links.length === 0) return;
 	const address = section.dataset.cafeAddress ?? '';
-	const proposeLink = document.querySelector<HTMLAnchorElement>('a[data-cafe-propose]');
 	const counter = section.querySelector<HTMLElement>('[data-cafe-counter]');
 	const figure = section.querySelector<HTMLElement>('[data-montage]');
 	const figureName = figure?.getAttribute('aria-label') ?? '';
@@ -191,17 +190,6 @@ registerDetail(() => {
 		scrollToEnd(drawnTop() + top - visible.top - TITLE_MARGIN);
 	}
 
-	/**
-	 * The Contact's « proposer un café »: back to the end of the pinning, then the form in café mode. Without the
-	 * scene (reduced motion, or not built yet), the link's own anchor brings the Café and the form opens at once.
-	 */
-	function propose(event: MouseEvent) {
-		if (event.button !== 0 || event.metaKey || event.ctrlKey || event.shiftKey || event.altKey) return;
-		if (!pinning) return openAs('cafe');
-		event.preventDefault();
-		scrollToEnd(pinning.end, () => openAs('cafe'));
-	}
-
 	/** The moka is put together again under the form: it closes at once, everything typed kept for the next opening. */
 	function onProgress(event: Event) {
 		pinning = (event as CustomEvent<MontageProgress>).detail;
@@ -319,8 +307,8 @@ registerDetail(() => {
 
 	const scrollTop = () => ScrollSmoother.get()?.scrollTop() ?? scrollY;
 
-	/** Scrolls the page to `end` along a curve of its own, smoothed or not, then calls `then`. */
-	function scrollToEnd(end: number, then?: () => void) {
+	/** Scrolls the page to `end` along a curve of its own, smoothed or not. */
+	function scrollToEnd(end: number) {
 		scrolling?.kill();
 		const smoother = ScrollSmoother.get();
 		const position = { y: scrollTop() };
@@ -343,7 +331,6 @@ registerDetail(() => {
 			},
 			onComplete: () => {
 				scrolling = undefined;
-				then?.();
 			},
 		});
 	}
@@ -481,7 +468,6 @@ registerDetail(() => {
 	ScrollTrigger.addEventListener('refresh', keepInView);
 	const onVisibleAreaResize = () => keepFieldInView();
 	visualViewport?.addEventListener('resize', onVisibleAreaResize);
-	proposeLink?.addEventListener('click', propose);
 
 	return () => {
 		clearTimeout(phaseTimer);
@@ -492,7 +478,6 @@ registerDetail(() => {
 		ScrollTrigger.removeEventListener('revert', onPinsUndone);
 		ScrollTrigger.removeEventListener('refresh', keepInView);
 		visualViewport?.removeEventListener('resize', onVisibleAreaResize);
-		proposeLink?.removeEventListener('click', propose);
 		sending?.abort();
 		flow.disconnect();
 		buttons.forEach((button, index) => button.replaceWith(links[index]));

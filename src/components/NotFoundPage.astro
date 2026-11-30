@@ -13,6 +13,7 @@ interface Props {
 
 const { lang } = Astro.props;
 const { meta, notFound: t } = dictionary(lang);
+const home = getRelativeLocaleUrl(lang);
 ---
 
 <Layout lang={lang} title={meta.notFound.title} description={meta.notFound.description} noindex>
@@ -20,7 +21,10 @@ const { meta, notFound: t } = dictionary(lang);
 		<p class="mono status">{t.status}</p>
 		<h1>404<Cursor /></h1>
 		<p class="lede">{t.lede}</p>
-		<a class="button" href={getRelativeLocaleUrl(lang)}>{t.back}</a>
+		<div class="actions">
+			<a class="button" href={home}>{t.back}</a>
+			<a class="contact" href={`${home}#contact`}>{t.contact}</a>
+		</div>
 	</main>
 </Layout>
 
@@ -54,5 +58,21 @@ const { meta, notFound: t } = dictionary(lang);
 		font-size: clamp(22px, 2.35vw, 34px);
 		line-height: 1.2;
 		letter-spacing: -0.012em;
+	}
+
+	/* The way back first, the Contact beside it, as the hero sets its button and GitHub. */
+	.actions {
+		display: flex;
+		flex-wrap: wrap;
+		align-items: center;
+		gap: 12px 28px;
+	}
+
+	.contact {
+		display: inline-flex;
+		align-items: center;
+		min-height: 44px;
+		font-weight: 600;
+		text-underline-offset: 4px;
 	}
 </style>

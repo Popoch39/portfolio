@@ -1,7 +1,7 @@
 /**
  * The statusline's write lane (spec #93): the one way a detail writes in the statusline, the way Vim
  * answers on its last row. A message takes the place of the branch and the file name, and can hold
- * the mode's segment; the display in force (the lede's mode, the paper) is hidden meanwhile by the
+ * the mode's segment; the display in force (the lede's mode, the right side on a narrow row) is hidden meanwhile by the
  * row's styles (`data-lane`), never rewritten, so giving it back is only taking the message away.
  * Not announced: the two segments it fills are `aria-hidden` like those they cover, and no live
  * region carries them (`Statusline.astro`).

@@ -29,3 +29,14 @@ La section Parcours devient la **Frise** (maquette D · Maquette inclinée) : un
 - La perspective agrandit ce qui est devant `main` et élargit d'autant le défilement de la bande : la grille ne déborde devant le trait que jusqu'au bord bas de l'aplat. Au bout du défilement, le coin haut droit reste sans grille : une grille assez large pour le couvrir élargirait encore le défilement.
 - Grille et graphe sont posés sur deux copies du plan : la scène estompe les étiquettes lointaines sous le titre sans estomper la grille. À l'état final, sur un téléphone couché, les étiquettes des branches ne tiennent pas sous le titre : celui-ci les couvre, grille comprise.
 - La mémoire graphique du plan (calques de la largeur du graphe) est à mesurer en DPR 3 ; la scène remplace la grille géante par un calque de la taille du cadre.
+
+## Amendment · newest first, two screens (2026-11-30, #137)
+
+The critique of 2026-11-30 (spec #133) found the Frise opening on the 2018 diploma and keeping the current job for the end of a 4,500 px pinning, HEAD left at 0.39 opacity at the end of the scene, and branch codes (`main ← lea, access-code, cda`) in the text a recruiter reads.
+
+- **Newest first.** The strip starts on HEAD, at the left, and runs back in time to `init` on the right. `careerGraph()` keeps its data oldest first; the component mirrors the positions and lists the commits newest first, so the list, the strip and the scene read in the same order. The branches are drawn from their merge back to their fork.
+- **The scene moves a reading point** from HEAD back to `init`, the camera following it; HEAD is no longer the moving point but the newest commit, readable on entering the section, in the scene as at the final state.
+- **Pinned for 200svh** at most, with `pin` under a mouse and `sticky` under a finger (ADR 0001), the track now `300svh` tall.
+- **A reached commit stays lit**: labels no longer fade behind the reading point, so every commit, HEAD included, is at full opacity at the end of the scene.
+- **No branch code in the text**: a label's meta line gives its date alone, the trainings are named by their own commits, and the heading's aside counts jobs and trainings in plain words. Git's vocabulary stays in the graph's shape (lanes, forks, merges) and in HEAD's name.
+- The final state, reduced motion and the page without JS keep the same content, in the new order.

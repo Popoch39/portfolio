@@ -33,7 +33,7 @@ registerDetail(() => {
 	let timer: ReturnType<typeof setTimeout> | undefined;
 
 	const prepare = () => {
-		prepared ??= build(data, data.blocks);
+		prepared ??= build(data.blocks);
 	};
 
 	const otherLanguage = (event: Event) => {
@@ -55,8 +55,7 @@ registerDetail(() => {
 		lede = holdLede();
 		const version = lede?.version ?? 0;
 		prepare();
-		// The paper is read now: the Nuancier may have changed it since the hover.
-		versioned = build(data, [...(data.versions[version] ?? []), data.papers[paperInForce()]]);
+		versioned = build(data.versions[version] ?? []);
 		const total = matchMedia('(prefers-reduced-motion: reduce)').matches
 			? REDUCED_MS
 			: Math.max(prepared!.total, versioned.total);
@@ -114,12 +113,6 @@ registerDetail(() => {
 	};
 });
 
-/** The paper the statusline names, from the root's attributes (`SkyTrigger.astro`, the Nuancier). */
-function paperInForce() {
-	const root = document.documentElement;
-	return root.dataset.bg ?? (root.dataset.theme === 'dark' ? 'auto-night' : 'auto-day');
-}
-
 interface Built {
 	/** When the last of these letters lands, ms. */
 	total: number;
@@ -130,15 +123,13 @@ interface Built {
  * The overlays of some blocks, in every host of each, hidden until the
  * Bascule shows them (`ag-on`). Each starts where the real text stands.
  */
-function build(data: AnagramData, blocks: (Block | undefined)[]): Built {
+function build(blocks: Block[]): Built {
 	const added: Element[] = [];
 	const hosts: Element[] = [];
 	const inks: HTMLElement[] = [];
 	const followers: HTMLElement[] = [];
 	let total = 0;
 	for (const block of blocks) {
-		// A paper the build does not know (one added since) is left to change at the arrival.
-		if (!block) continue;
 		const plans = planBlock(block);
 		total = Math.max(total, totalOf(plans));
 		for (const host of document.querySelectorAll<HTMLElement>(`[data-ag-host="${block.host}"]`)) {
@@ -147,9 +138,6 @@ function build(data: AnagramData, blocks: (Block | undefined)[]): Built {
 			overlay.dataset.agKey = block.key;
 			overlay.dataset.align = block.align;
 			overlay.setAttribute('aria-hidden', 'true');
-			if (block.shifted) {
-				for (const [paper, columns] of Object.entries(data.paper)) overlay.style.setProperty(`--ps-${paper}`, String(columns));
-			}
 			overlay.append(...plans.map((plan) => glyph(plan, block, host)));
 			host.append(overlay);
 			host.toggleAttribute('data-ag-live', true);

@@ -15,9 +15,9 @@ test.describe('the lede, without JavaScript', () => {
 
 		await expect(buffer(page)).toHaveText('Je construis les cartes de votre réseau électrique.');
 		await expect(buffer(page).locator('[data-kind="block"]')).toHaveText('e');
-		await expect(version(page)).toHaveText(/version\s*1\/8\s*pour\s*: les grands comptes de l’énergie/);
+		await expect(version(page)).toHaveText(/version\s*1\/4\s*pour\s*: les grands comptes de l’énergie/);
 		await expect(page.locator('[data-lede]')).toMatchAriaSnapshot(`
-			- paragraph: "Je construis des cartes, des sites vitrines, des boutiques en ligne, des prises de rendez-vous, des API et des outils : pour votre réseau électrique, votre gîte, votre commerce, votre restaurant, votre salon, votre back-office, votre commune ou votre équipe terrain."
+			- paragraph: "Je construis les cartes de votre réseau électrique et de votre commune, l’outil de votre équipe terrain et l’API de votre back-office."
 		`);
 	});
 });
@@ -40,12 +40,12 @@ test.describe('the lede, typed', () => {
 			}));
 			seen.insert ||= state.mode === 'INSERT';
 			seen.keys ||= state.keys > 0;
-			if (state.text === 'Je construis le site de votre gîte.' && state.mode === 'NORMAL') break;
+			if (state.text === 'Je construis la carte de votre commune.' && state.mode === 'NORMAL') break;
 		}
 
-		await expect(buffer(page)).toHaveText('Je construis le site de votre gîte.');
+		await expect(buffer(page)).toHaveText('Je construis la carte de votre commune.');
 		expect(seen).toEqual({ insert: true, keys: true });
 		await expect(statusline(page).locator('[data-vim-mode]')).toHaveText('NORMAL');
-		await expect(version(page)).toHaveText(/version\s*2\/8\s*pour\s*: les gîtes et chambres d’hôtes/);
+		await expect(version(page)).toHaveText(/version\s*2\/4\s*pour\s*: les mairies et collectivités/);
 	});
 });

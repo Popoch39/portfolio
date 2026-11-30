@@ -39,14 +39,14 @@ test.describe('the Pause', () => {
 		await expect(buffer(page).locator('[data-kind="block"]')).toHaveText('e');
 		await expect(buffer(page).locator('[data-kind="bar"]')).toHaveCount(0);
 		await expect(mode(page)).toHaveText('NORMAL');
-		await expect(version(page)).toHaveText(/version\s*1\/8/);
+		await expect(version(page)).toHaveText(/version\s*1\/4/);
 		await expect(keys(page)).toHaveCount(0);
 		expect(await ledeChangesOver(page, 3000)).toBe(0);
 
 		await pause(page).click();
 
-		await expect(buffer(page)).toHaveText('Je construis le site de votre gîte.', { timeout: 20_000 });
-		await expect(version(page)).toHaveText(/version\s*2\/8/);
+		await expect(buffer(page)).toHaveText('Je construis la carte de votre commune.', { timeout: 20_000 });
+		await expect(version(page)).toHaveText(/version\s*2\/4/);
 	});
 
 	test('is remembered from one visit to the next', async ({ page }) => {

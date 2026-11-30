@@ -1,7 +1,7 @@
 ---
 /**
  * The Nuancier (03 · Nuancier, ADR 0009): a printer's swatch book riveted in the bottom corner of the
- * window, one strip per paper, each printed in its own paper so the fan reads the same on every theme.
+ * window (under 861px, opened from the statusline's segment, above the row), one strip per paper, each printed in its own paper so the fan reads the same on every theme.
  * The strips are native radios (`name="bg"`): the arrows move from one paper to the next, and the group
  * is named. Hidden without the script that paints the sky; shown, checked on the remembered choice and
  * with that strip at the front, by the inline script right after it, before the first paint.
@@ -42,13 +42,15 @@ const show = `(() => {
 		input.closest('[data-slot]').dataset.slot = slot;
 	});
 	fan.hidden = false;
+	const toggle = document.querySelector('[data-nuancier-toggle]');
+	if (toggle) toggle.hidden = false;
 })();`;
 Astro.csp?.insertScriptHash(inlineScriptHash(show));
 ---
 
 {/* The accent ring that rides the edge of the new paper as it spreads; drawn with the page, under the reveal. */}
 <span class="ring" aria-hidden="true" data-nuancier-ring></span>
-<fieldset class="fan" data-nuancier hidden>
+<fieldset id="nuancier" class="fan" data-nuancier hidden>
 	<legend class="visually-hidden">{t.legend}</legend>
 	{
 		skyModes.map((value, index) => {
@@ -108,8 +110,10 @@ Astro.csp?.insertScriptHash(inlineScriptHash(show));
 	 * Sizes of the phone's board; a wider window takes the desktop's (below). Shut, the eight strips lie
 	 * folded behind the front one and hidden: one target (WCAG 2.5.8), which is all Lighthouse measures.
 	 * Open, they fan out into a full rosette, 45° apart, the front one upright: no strip covers another, so
-	 * the browser's touch adjustment hands each tap to its own strip. A rosette does not fit in the corner:
-	 * the book slides inward as it opens (`--open-x`, `--open-y`), to the middle of a phone's width.
+	 * the browser's touch adjustment hands each tap to its own strip. Under 861px the book has no corner:
+	 * any corner of a phone covers text, so it rests out of sight, centred above the statusline, and opens
+	 * there from the row's segment. From 861px it rests in the corner and slides inward as it opens
+	 * (`--open-x`, `--open-y`), the rosette not fitting there.
 	 */
 	.fan {
 		--width: 150px;
@@ -136,15 +140,15 @@ Astro.csp?.insertScriptHash(inlineScriptHash(show));
 		--out: 0px;
 		--open-out: -40px;
 		--holes: 1;
-		/* From the rivet's place in the corner to the middle of the width, clear of the statusline. */
-		--open-x: min(0px, calc(91px - 50vw));
-		--open-y: -170px;
+		--open-x: 0px;
+		--open-y: 0px;
 		--shift-x: 0px;
 		--shift-y: 0px;
 
 		position: fixed;
-		right: calc(16px + env(safe-area-inset-right, 0px));
-		bottom: calc(var(--statusline-height) + 16px);
+		/* The rivet in the middle of the width, high enough for the open rosette to clear the statusline. */
+		left: calc(50% - var(--slot-left) - var(--strip-w) / 2);
+		bottom: calc(var(--statusline-height) + 186px);
 		/* Above the page and the statusline, under the grain. */
 		z-index: 1;
 		width: var(--width);
@@ -160,9 +164,8 @@ Astro.csp?.insertScriptHash(inlineScriptHash(show));
 
 	/*
 	 * What holds a mouse over the open book: the rosette's disc, stretched back down to the corner it slid
-	 * from, so that the pointer left behind on the shut strip keeps the book open while it moves. Stretched
-	 * sideways as well as down: past 532px of window the book slides further than the disc is wide, and a
-	 * pointer no longer held shuts it, which puts the strip back under the pointer, and so on at each frame.
+	 * from, so that the pointer left behind on the shut strip keeps the book open while it moves: a pointer
+	 * no longer held shuts it, which puts the strip back under the pointer, and so on at each frame.
 	 */
 	.fan::before {
 		content: '';
@@ -194,6 +197,7 @@ Astro.csp?.insertScriptHash(inlineScriptHash(show));
 			--open-x: -24px;
 			--open-y: -130px;
 
+			left: auto;
 			right: calc(48px + env(safe-area-inset-right, 0px));
 			bottom: calc(var(--statusline-height) + 24px);
 		}
@@ -298,6 +302,27 @@ Astro.csp?.insertScriptHash(inlineScriptHash(show));
 		.fan:hover .slot {
 			opacity: 1;
 			--events: auto;
+		}
+	}
+
+	/* Under 861px the shut book takes no room outside the statusline: out of sight, out of the tab order. */
+	@media (max-width: 860px) {
+		.fan {
+			visibility: hidden;
+			opacity: 0;
+		}
+
+		.fan[data-open],
+		.fan:has(input:focus-visible) {
+			visibility: visible;
+			opacity: 1;
+		}
+	}
+
+	@media (max-width: 860px) and (hover: hover) and (pointer: fine) {
+		.fan:hover {
+			visibility: visible;
+			opacity: 1;
 		}
 	}
 
@@ -729,6 +754,26 @@ Astro.csp?.insertScriptHash(inlineScriptHash(show));
 			transition:
 				opacity 200ms linear,
 				scale 260ms cubic-bezier(0.2, 0.8, 0.2, 1);
+		}
+	}
+
+	/* Under 861px the book fades in as it fans out, and out as it folds, then leaves the tab order. */
+	@media (max-width: 860px) and (prefers-reduced-motion: no-preference) {
+		.fan {
+			transition:
+				opacity 200ms linear,
+				visibility 0s linear 200ms;
+		}
+
+		.fan[data-open],
+		.fan:has(input:focus-visible) {
+			transition: opacity 200ms linear;
+		}
+	}
+
+	@media (max-width: 860px) and (prefers-reduced-motion: no-preference) and (hover: hover) and (pointer: fine) {
+		.fan:hover {
+			transition: opacity 200ms linear;
 		}
 	}
 </style>

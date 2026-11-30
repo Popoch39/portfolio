@@ -76,13 +76,23 @@ export async function pickPaper(page: Page, name: Paper) {
 	await page.mouse.click(x, y);
 }
 
-/** Opens the shut book as a finger does: a tap on the paper in force, the one strip that shows. */
+/** The statusline's segment that opens the Nuancier under 861px, where the book rests out of sight. */
+export const paperToggle = (page: Page) => page.locator('#statusline').getByRole('button', { name: 'Papier du site' });
+
+/**
+ * Opens the shut book as a finger does: under 861px a tap on the statusline's segment, wider a tap on the
+ * paper in force, the one strip that shows.
+ */
 export async function openByTap(page: Page) {
-	const { x, y } = await visiblePoint(page, await front(page));
-	await page.touchscreen.tap(x, y);
+	if (await paperToggle(page).isVisible()) {
+		await still(page);
+		await paperToggle(page).tap();
+	} else {
+		const { x, y } = await visiblePoint(page, await front(page));
+		await page.touchscreen.tap(x, y);
+	}
 	await opened(page);
 }
-
 /** The book open: every strip shows, as a visitor waits for it before aiming at one. */
 const opened = (page: Page) =>
 	page.waitForFunction(() =>

@@ -307,8 +307,8 @@ registerDetail(() => {
 
 	const scrollTop = () => ScrollSmoother.get()?.scrollTop() ?? scrollY;
 
-	/** Scrolls the page to `end` along a curve of its own, smoothed or not. */
-	function scrollToEnd(end: number) {
+	/** Scrolls the page to `end` along a curve of its own, smoothed or not, then calls `then`. */
+	function scrollToEnd(end: number, then?: () => void) {
 		scrolling?.kill();
 		const smoother = ScrollSmoother.get();
 		const position = { y: scrollTop() };
@@ -331,6 +331,7 @@ registerDetail(() => {
 			},
 			onComplete: () => {
 				scrolling = undefined;
+				then?.();
 			},
 		});
 	}

@@ -1,9 +1,10 @@
 import { devices, expect, test, type Page } from './fixtures';
-import { FRONT, openByTap, paper, papers, pickPaper, visiblePoint, type Paper } from './nuancier-helpers';
+import { FRONT, openByTap, paper, paperToggle, papers, pickPaper, visiblePoint, type Paper } from './nuancier-helpers';
 
 /**
  * The Nuancier (03 · Nuancier, ADR 0009): a swatch book riveted in the bottom corner of the window,
- * eight papers, shut on the paper in force until a hover, a tap or the keyboard opens it. A pick spreads
+ * eight papers, shut on the paper in force until a hover, a tap or the keyboard opens it. Under 861px it
+ * rests out of sight and opens from the statusline's segment. A pick spreads
  * the new paper from its strip in a circle, and the book shuts with that strip at the front.
  */
 const shown = (page: Page) =>
@@ -199,42 +200,52 @@ test.describe('the Nuancier under a finger', () => {
 	// Playwright does not emulate `isMobile` under Firefox.
 	test.skip(({ browserName }) => browserName === 'firefox');
 
-	test('rests shut over the statusline; a tap opens it, and each strip takes a tap', async ({ page }) => {
+	test('rests out of sight; a tap on the statusline’s segment opens it above the row, and each strip takes a tap', async ({ page }) => {
 		// Sixteen gestures, each waiting for the book to open or shut.
 		test.slow();
 		await visit(page);
 
+		await expect(fan(page)).toBeHidden();
+		await openByTap(page);
+		await expect(paperToggle(page)).toHaveAttribute('aria-expanded', 'true');
 		const fanBox = (await fan(page).boundingBox())!;
 		const statusline = (await page.locator('#statusline').boundingBox())!;
 		expect(fanBox.y + fanBox.height).toBeLessThanOrEqual(statusline.y);
 		expect(fanBox.x + fanBox.width).toBeLessThanOrEqual(viewport.width);
+		await paperToggle(page).tap();
+		await expect(fan(page)).toBeHidden();
 
 		for (const name of papers) {
-			expect(await shown(page)).toBe(1);
 			await openByTap(page);
 			await expect.poll(() => shown(page)).toBe(8);
 			const { x, y } = await visiblePoint(page, name);
 			await page.touchscreen.tap(x, y);
 			await expect(paper(page, name)).toBeChecked();
 			await expect(root(page)).not.toHaveClass(/paper-turning/);
-			await expect.poll(() => shown(page)).toBe(1);
+			await expect(fan(page)).toBeHidden();
 		}
 		await expect(root(page)).toHaveAttribute('data-theme', 'light');
 	});
 
-	test('a tap on the paper in force, or beside the book, shuts it again', async ({ page }) => {
-		// The 404's empty middle: nothing there to follow.
-		await visit(page, '/nowhere');
+	test('a tap on the paper in force, beside the book or on the segment again shuts it', async ({ page }) => {
+		// The 404's empty middle: nothing there to follow. Asked by its name: `astro preview` serves no 404 page.
+		await visit(page, '/404.html');
 
 		await openByTap(page);
 		await expect.poll(() => shown(page)).toBe(8);
-		await page.touchscreen.tap(200, 520);
-		await expect.poll(() => shown(page)).toBe(1);
+		await page.touchscreen.tap(200, 120);
+		await expect(fan(page)).toBeHidden();
 
 		await openByTap(page);
-		await expect.poll(() => shown(page)).toBe(8);
+		const { x, y } = await visiblePoint(page, 'auto');
+		await page.touchscreen.tap(x, y);
+		await expect(fan(page)).toBeHidden();
+
 		await openByTap(page);
-		await expect.poll(() => shown(page)).toBe(1);
-		await expect(paper(page, 'auto')).toBeChecked();
+		await paperToggle(page).tap();
+		await expect(fan(page)).toBeHidden();
+		await expect(paperToggle(page)).toHaveAttribute('aria-expanded', 'false');
+		// Shut, the book is out of the accessibility tree too: the paper is read on the radio itself.
+		await expect(page.locator('[data-nuancier] input:checked')).toHaveValue('auto');
 	});
 });

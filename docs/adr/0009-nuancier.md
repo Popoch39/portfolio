@@ -65,3 +65,15 @@ Louis trouve le Cyanotype, le Kraft, le Calque, la Sanguine et le Phosphore peu 
 ## Révision : la statusline ne nomme plus le papier (2026-11-30, #136)
 
 La critique du 2026-11-30 lit « papier EN-02 » comme un code opaque. Le segment du papier sort de la statusline : le Papier en cours se lit dans le Nuancier seul, fermé sur sa bande. Les mots du papier que le `Layout` posait sur la racine (`--paper-word`, `--paper-auto`…) disparaissent avec lui.
+
+## Revision: under 861px, the Nuancier opens from the statusline (2026-11-30, #141)
+
+The critique of 2026-11-30 finds that on a phone the shut book, riveted above the statusline in the bottom right corner, covers text as the page scrolls: the hero, the Frise's titles, the Atome's labels, the Contact's links. Any corner of a phone's window holds text at some point of the scroll.
+
+- **Under 861px, no corner.** Shut, the book is out of sight (`visibility: hidden`, `opacity: 0`): it takes no room outside the statusline, takes no pointer, and leaves the tab order and the accessibility tree. A segment of the statusline, a native `<button>` showing the book's icon and named after the group ("Papier du site"), opens it (`data-open`, `aria-expanded`, `aria-controls`) and shuts it. Hidden without the sky's script, like the book, and shown by the same inline script.
+- **It opens in place, above the row.** The book rests, unseen, where its rosette opens: the rivet in the middle of the width, 209px above the statusline, so the rosette clears the row. No more slide from the corner (`--open-x`, `--open-y` at 0 under 861px); it fades in over 200ms as it fans out, and out as it folds.
+- **To the keyboard, the segment hands the focus on to the paper in force**: the arrows pick as before, Escape shuts the book and gives the focus back to the segment, the focus moving on to something else shuts it too. To a finger, a tap on the segment again, on the paper in force or beside the book shuts it; a pick shuts it once the choreography is over.
+- **Unchanged**: the pick, the circle that spreads the new paper, the visit's draw, and from 861px the book in its corner, exactly as it was.
+- **The segment sits on the right side of the row, before the `:wq`**, 44px wide like it. At 320px the row keeps `NORMAL`, the Pause, the segment and the `:wq`. While a lane message borrows the right side (under 1041px), the segment goes with it, like the `:wq`.
+- **Consequences**: a phone already needed a tap to open the book; that tap moves from the corner to the row. The open rosette still covers the middle of the page while a paper is being picked, the time of the choice. A phone held in landscape under 861px wide has the rosette's top cut off by the window, as before.
+- **Rejected.** Keeping the shut strip in the corner, smaller: it still covers text. A sheet rising from the statusline with the eight papers in a list: a second design of the Nuancier for the phone, where the ticket keeps the same book.

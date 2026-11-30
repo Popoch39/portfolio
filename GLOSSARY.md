@@ -44,11 +44,11 @@ La phrase du hero (« Je construis les cartes de votre réseau électrique. »),
 _À éviter_ : lede (réservé au code), typewriter.
 
 **Pause**
-L'interrupteur de la statusline, à côté de `NORMAL`, qui fige le bandeau et l'Accroche puis les relance (WCAG 2.2.2). Une case à cocher native : le bandeau s'arrête même sans JS ; l'Accroche revient entière, au repos, sur sa version courante, et reprend de là. Le choix est retenu par visiteur. L'une des deux parties de la Statusline exposées aux lecteurs d'écran, avec le `:wq`.
+L'interrupteur de la statusline, à côté de `NORMAL`, qui fige le bandeau et l'Accroche puis les relance (WCAG 2.2.2). Une case à cocher native : le bandeau s'arrête même sans JS ; l'Accroche revient entière, au repos, sur sa version courante, et reprend de là. Le choix est retenu par visiteur. L'une des parties de la Statusline exposées aux lecteurs d'écran, avec le `:wq` (et, sous 861 px, le segment du Nuancier).
 _À éviter_ : bouton play/pause, stop.
 
 **Statusline**
-La rangée d'encre fixée au bas de la fenêtre, sur toutes les pages, à la manière de Vim : le mode, la Pause, la branche, le fichier, le lever et le coucher du soleil, la position (`Bas`) et le `:wq` vermillon. Le `:wq` est un lien vers le Contact de l'accueil, nommé « Contact », atteignable à tout moment du défilement. Décorative pour les lecteurs d'écran, sauf deux parties : la Pause et ce lien. Elle ne nomme plus le Papier en cours, qui se lit dans le Nuancier.
+La rangée d'encre fixée au bas de la fenêtre, sur toutes les pages, à la manière de Vim : le mode, la Pause, la branche, le fichier, le lever et le coucher du soleil, la position (`Bas`) et le `:wq` vermillon. Le `:wq` est un lien vers le Contact de l'accueil, nommé « Contact », atteignable à tout moment du défilement. Décorative pour les lecteurs d'écran, sauf deux parties : la Pause et ce lien (et, sous 861 px, le segment qui ouvre le Nuancier). Elle ne nomme plus le Papier en cours, qui se lit dans le Nuancier.
 _À éviter_ : barre d'état, footer.
 
 **Voile** _(retiré)_
@@ -60,7 +60,7 @@ La ligne qui séparait le jour de la nuit sur la carte du hero (ADR 0008). Le he
 _À éviter_ : dark mode, thème sombre (pour la ligne elle-même).
 
 **Nuancier**
-L'éventail de bandes riveté en bas à droite de la fenêtre, une bande par papier, qui choisit le Papier du site (ADR 0009). Fermé au repos sur le papier en cours, il s'ouvre en rosace au survol, au clavier ou au tap. Le papier choisi gagne la page en cercle depuis sa bande.
+The swatch book of strips, one strip per paper, that picks the site's Papier (ADR 0009). From 861px it is riveted in the bottom right corner of the window, shut at rest on the paper in force, and opens into a rosette on hover, to the keyboard or on a tap. Under 861px it has no corner: shut, it is out of sight and takes no room outside the Statusline, whose segment (the book's icon, named "Papier du site") opens it above the row and shuts it. The paper picked spreads over the page in a circle from its strip.
 _À éviter_ : theme switcher, sélecteur de thème.
 
 **Papier**
@@ -106,11 +106,11 @@ The newest commit, dated "today": the current job. The Frise opens on it, at ful
 ## Stack
 
 **Atome**
-La scène de la section Stack : les bagues passent de la cible au gyroscope, puis à l'atome autour d'un noyau, se recouchent emboîtées et montent en tour. Son état final est la tour.
+The Stack section's scene: beside labels that are readable from the moment the section is entered, the bagues go from the target to the gyroscope, then to the atom around a nucleus, lie back down nested and rise into the tower. It pins two screens at most (spec #133). Its final state is the tower.
 _À éviter_ : gyroscope, vue éclatée.
 
 **Bague**
-L'anneau d'une catégorie de la stack, une par catégorie, dans l'ordre du profil de la base au sommet de la tour. Chaque bague passe en accent quand le défilement la met en avant, puis, la tour finie, quand le visiteur la vise (survol, tap, étiquette au focus du clavier) : elle se soulève alors d'un cran et la statusline répond `stack=` ; l'étiquette SIG est en encre pleine, l'accent ne portant jamais de texte sur le papier (ADR 0006).
+The ring of a stack category, one per category, in the profile's order from the base of the tower to its top. Once the tower stands, a bague takes the accent when the visitor aims at it (hover, tap, label focused from the keyboard): it lifts a notch and the statusline answers `stack=`; the SIG label is in full ink, the accent never carrying text on the paper (ADR 0006). The scroll no longer lights the bagues one by one (#138).
 _À éviter_ : ring, orbite.
 
 **Pastille**
@@ -118,7 +118,7 @@ Le logo d'un outil imprimé seul sur la bande de sa bague, sans disque, incliné
 _À éviter_ : chip, icône, électron.
 
 **Tour**
-L'empilement final des bagues, chacune à sa hauteur, avec son étiquette (catégorie et outils) à côté : l'état final de l'Atome.
+The final stack of the bagues, each at its height, with its label (category and tools) beside it: the Atome's final state. The labels are listed from the top of the tower down, the order the keyboard walks them in; each is a list item named by its category, its tools as its description. Under the tower in portrait, beside it in a low window, they are all shown during the scene too.
 
 ## Café
 

@@ -39,6 +39,13 @@ const lang = pageLang();
 const langField = lang === defaultLang ? {} : { langue: lang };
 
 const reducedMotion = matchMedia('(prefers-reduced-motion: reduce)');
+/**
+ * The Café's two-column layout (Cafe.astro, same query), where the form stands over the pinned screen. Stacked, it
+ * takes the paragraph's place in the flow, after that screen.
+ */
+const twoColumns = matchMedia('(min-width: 861px) and (min-height: 520px)');
+/** Room left above the form's title as the page brings it on screen. */
+const TITLE_MARGIN = 16;
 
 registerDetail(() => {
 	const section = document.querySelector<HTMLElement>('[data-cafe]');
@@ -142,11 +149,22 @@ registerDetail(() => {
 	if (screen) flow.observe(screen);
 
 	function open(event: Event) {
-		const opener = (event.currentTarget as HTMLElement).dataset.cafeOpen;
+		const mode = (event.currentTarget as HTMLElement).dataset.cafeOpen === 'visio' ? 'visio' : 'cafe';
 		// Down to where the pinning lets go, the moka and the form whole on screen; never back up, stacked, from
 		// the actions that follow the pinned screen.
-		if (pinning && scrollTop() < pinning.end) scrollToEnd(pinning.end);
-		openAs(opener === 'visio' ? 'visio' : 'cafe');
+		if (pinning && scrollTop() < pinning.end) {
+			// Stacked, the form opens after the pinned screen, which the scene must have let go of first; in two columns
+			// too while the moka is still being put together, which would close it on the way. The scrubbed scene
+			// catches up with the scroll a beat behind: until it is past the assembly, it does not close the form.
+			if (!twoColumns.matches || pinning.progress < pinning.assembledAt) {
+				return scrollToEnd(pinning.end, () => {
+					catchingUp = true;
+					openAs(mode);
+				});
+			}
+			scrollToEnd(pinning.end);
+		}
+		openAs(mode);
 	}
 
 	function openAs(mode: Flavour) {
@@ -157,6 +175,19 @@ registerDetail(() => {
 		panel.hint.textContent = '';
 		markValid();
 		go({ state: 'form', flavour: mode }, 'open', () => panel?.fields.name.focus());
+		if (!twoColumns.matches) bringFormOnScreen();
+	}
+
+	/**
+	 * Stacked, on a window tall enough the actions stand on the pinned screen (Cafe.astro), and the form that takes
+	 * their place opens after it, under the fold: the page brings its title to the top of what is seen, along the
+	 * same curve as the way to the end of the pinning.
+	 */
+	function bringFormOnScreen() {
+		const { top, bottom } = panel!.heading.getBoundingClientRect();
+		const visible = visibleArea();
+		if (bottom <= visible.bottom) return;
+		scrollToEnd(drawnTop() + top - visible.top - TITLE_MARGIN);
 	}
 
 	/** The moka is put together again under the form: it closes at once, everything typed kept for the next opening. */
@@ -207,7 +238,7 @@ registerDetail(() => {
 		// behind: on its way, it tells of an assembly the visitor never scrolled back to.
 		catchingUp = true;
 		const field = refocusing ?? (panel.form.contains(document.activeElement) ? document.activeElement : null);
-		if (pinning.progress >= pinning.actionsAt) return keepFieldInView(field);
+		if (pinning.progress >= pinning.assembledAt) return keepFieldInView(field);
 		// Two columns, the end of the pinning shows the form whole. Stacked, the form comes after the pinned screen,
 		// out of reach while the section is held: placed from the end, where the section's top is the window's.
 		let to = pinning.end;
@@ -228,28 +259,56 @@ registerDetail(() => {
 	function keepFieldInView(field: Element | null = document.activeElement) {
 		if (!panel || !(field instanceof HTMLElement) || !panel.form.contains(field) || !visualViewport) return;
 		const { top, bottom } = field.getBoundingClientRect();
-		const statusline = document.querySelector('#statusline')?.getBoundingClientRect().top ?? innerHeight;
-		const visibleBottom = Math.min(visualViewport.offsetTop + visualViewport.height, statusline);
-		if (top >= visualViewport.offsetTop && bottom <= visibleBottom) return;
+		const visible = visibleArea();
+		if (top >= visible.top && bottom <= visible.bottom) return;
 		const smoother = ScrollSmoother.get();
 		if (!smoother) return field.scrollIntoView({ block: 'nearest' });
 		// By how far it sticks out, from where the content is drawn.
-		const drawnAt = drawnScrollTop(smoother);
-		smoother.scrollTo(drawnAt + (top < visualViewport.offsetTop ? top - visualViewport.offsetTop : bottom - visibleBottom), false);
+		smoother.scrollTo(drawnTop() + (top < visible.top ? top - visible.top : bottom - visible.bottom), false);
+	}
+
+	/**
+	 * After an incomplete send: the first missing field, with the form's title kept on screen above it. The browser's
+	 * own scroll to a focused field brings the field alone, and can push the title off the top of the screen.
+	 */
+	function focusMissing(field: HTMLElement) {
+		field.focus({ preventScroll: true });
+		const title = panel!.heading.getBoundingClientRect().top;
+		const { bottom } = field.getBoundingClientRect();
+		const visible = visibleArea();
+		if (title >= visible.top && bottom <= visible.bottom) return;
+		// The title at the top of what is seen; when the field would still stick out below, the field above the bottom.
+		const by = bottom - title <= visible.bottom - visible.top - TITLE_MARGIN ? title - visible.top - TITLE_MARGIN : bottom - visible.bottom;
+		const smoother = ScrollSmoother.get();
+		if (smoother) smoother.scrollTo(drawnTop() + by, false);
+		else scrollTo(0, scrollY + by);
+	}
+
+	/** The part of the window that is seen: above the statusline and a phone's keyboard. */
+	function visibleArea() {
+		const statusline = document.querySelector('#statusline')?.getBoundingClientRect().top ?? innerHeight;
+		const top = visualViewport?.offsetTop ?? 0;
+		return { top, bottom: Math.min(top + (visualViewport?.height ?? innerHeight), statusline) };
+	}
+
+	/** Where the page is drawn, which the boxes measured on screen follow: the smoothed content's, or the window's. */
+	function drawnTop() {
+		const smoother = ScrollSmoother.get();
+		return smoother ? drawnScrollTop(smoother) : scrollY;
 	}
 
 	function closeUnderActions() {
 		// Under the actions, the moka is being put together again, which it cannot be while the form has it in pieces.
-		if (pinning && pinning.progress >= pinning.actionsAt) catchingUp = false;
-		if (!pinning || pinning.progress >= pinning.actionsAt || state === 'rest' || catchingUp) return;
+		if (pinning && pinning.progress >= pinning.assembledAt) catchingUp = false;
+		if (!pinning || pinning.progress >= pinning.assembledAt || state === 'rest' || catchingUp) return;
 		sending?.abort();
 		go({ state: 'rest' }, 'cut');
 	}
 
 	const scrollTop = () => ScrollSmoother.get()?.scrollTop() ?? scrollY;
 
-	/** Scrolls the page to `end` along a curve of its own, smoothed or not. */
-	function scrollToEnd(end: number) {
+	/** Scrolls the page to `end` along a curve of its own, smoothed or not, then calls `then`. */
+	function scrollToEnd(end: number, then?: () => void) {
 		scrolling?.kill();
 		const smoother = ScrollSmoother.get();
 		const position = { y: scrollTop() };
@@ -272,6 +331,7 @@ registerDetail(() => {
 			},
 			onComplete: () => {
 				scrolling = undefined;
+				then?.();
 			},
 		});
 	}
@@ -342,7 +402,7 @@ registerDetail(() => {
 		].filter((item) => item !== false);
 		if (missing.length > 0) {
 			hint.textContent = words.missing(missing.map((item) => item.name));
-			missing[0].field.focus();
+			focusMissing(missing[0].field);
 			return;
 		}
 

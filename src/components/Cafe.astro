@@ -136,7 +136,7 @@ const callButtons = [
 		</div>
 	</div>
 
-	{/* The scene moves the paragraph and the actions; the Formulaire du Café hides them through this block of its own. */}
+	{/* The paragraph and the actions, at their final state from the scene's start; the Formulaire du Café hides them through this block of its own. */}
 	<div class="cafe-rest" data-cafe-rest>
 		<p class="cafe-text" data-cafe-text>{t.text(person.city)}</p>
 		{/* Mail links without JavaScript; the script turns them into the buttons that open the form (`src/cafe/form.ts`). */}
@@ -227,7 +227,7 @@ const callButtons = [
 	 * Stacked, the default: the screen the pinning holds is the window above the statusline, `svh` so that the
 	 * mobile address bar coming and going changes nothing. The title, the counter and the rule on top, scaled
 	 * on the screen's height too so that a phone on its side keeps room for the moka, which takes the rest.
-	 * The paragraph and the actions follow the screen.
+	 * The paragraph and the actions follow the screen, or join it on a window tall enough (below).
 	 */
 	.cafe {
 		box-sizing: border-box;
@@ -345,6 +345,40 @@ const callButtons = [
 		min-height: 44px;
 		font-weight: 600;
 		text-underline-offset: 4px;
+	}
+
+	/*
+	 * Stacked on a window tall enough, the paragraph and the actions join the pinned screen under the moka, which
+	 * keeps the room left: the Café says what it offers as soon as it is reached, not two screens later. 700px keeps
+	 * a moka worth drawing on the smallest of them; lower (a small phone, any phone on its side), they wait after the
+	 * screen. Not while the form is open: it takes their place in the flow, after the screen, where the Démontage has
+	 * the whole screen for the moka. Only with the scene: under reduced motion or without JavaScript nothing is
+	 * pinned, and the final state keeps them after the moka.
+	 */
+	@media (max-width: 860px) and (min-height: 700px) and (prefers-reduced-motion: no-preference) and (scripting: enabled) {
+		.cafe:not([data-cafe-state='form'], [data-cafe-state='sent']) {
+			display: flex;
+			flex-direction: column;
+			height: calc(100svh - var(--statusline-height));
+		}
+
+		.cafe:not([data-cafe-state='form'], [data-cafe-state='sent']) .cafe-screen {
+			flex: 1 1 0;
+			min-height: 0;
+			height: auto;
+		}
+
+		.cafe:not([data-cafe-state='form'], [data-cafe-state='sent']) .cafe-rest {
+			padding-bottom: min(16px, 2svh);
+		}
+
+		.cafe:not([data-cafe-state='form'], [data-cafe-state='sent']) .cafe-text {
+			margin-top: min(20px, 2svh);
+		}
+
+		.cafe:not([data-cafe-state='form'], [data-cafe-state='sent']) .cafe-actions {
+			margin-top: min(20px, 2svh);
+		}
 	}
 
 	/*
@@ -935,9 +969,9 @@ const callButtons = [
 	 * The text keeps a readable size (16px at least), so a low window cannot hold the column: below the height
 	 * threshold, stacked. Measured on the build, 861 to 2560 wide: the column ends inside the frame from 464px of
 	 * window in Chromium, 472px in Firefox; lower, the actions wrap onto two rows and run under the statusline.
-	 * At 520px, 55px are left: the 14px the actions rise from and one more line of paragraph (23px) if the text
-	 * wraps otherwise. It keeps every phone on its side (430px tall at most) stacked. Keep the query in step with
-	 * the scene's (Montage.astro).
+	 * At 520px, 55px are left: room for one more line of paragraph (23px) if the text wraps
+	 * otherwise. It keeps every phone on its side (430px tall at most) stacked. Keep the query in step with
+	 * the form's (`src/cafe/form.ts`).
 	 */
 	@media (min-width: 861px) and (min-height: 520px) {
 		/*

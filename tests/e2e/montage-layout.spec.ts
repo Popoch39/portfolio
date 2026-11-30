@@ -82,6 +82,24 @@ function expectStacked(layout: CafeLayout) {
 }
 
 /**
+ * Stacked on a window tall enough, while the scene runs: title, counter and rule at the top, then the moka, whole,
+ * then the paragraph and the actions, all on the pinned screen.
+ */
+function expectStackedOnScreen(layout: CafeLayout) {
+	const { title, counter, progress, moka, text, actions, frame } = layout;
+	expect(title.bottom, 'counter under the title').toBeLessThanOrEqual(counter.top + 1);
+	expect(counter.bottom, 'rule under the counter').toBeLessThanOrEqual(progress.top + 1);
+	expect(moka.top, 'moka under the rule').toBeGreaterThanOrEqual(progress.bottom);
+	expectWholeMoka(layout);
+	expect(text.top, 'paragraph under the moka').toBeGreaterThanOrEqual(moka.bottom - 1);
+	expect(actions.top, 'actions after the paragraph').toBeGreaterThanOrEqual(text.bottom);
+	expect(actions.bottom, 'actions on the pinned screen').toBeLessThanOrEqual(frame + 1);
+}
+
+/** Stacked windows where the scene shows the paragraph and the actions on its pinned screen (Cafe.astro). */
+const actionsOnScreen = ({ width, height }: { width: number; height: number }) => width <= 860 && height >= 700;
+
+/**
  * The board (1280×770 above the statusline, 52px margins: 1176 wide) at the scale that fits it in the frame and
  * the column: the text on the left, the moka beside it, 444×740 board pixels, everything inside the frame.
  */
@@ -129,16 +147,24 @@ for (const { name, width, height } of TWO_COLUMNS) {
 			expect(layout.column.right - layout.column.left).toBeLessThanOrEqual(1440);
 		});
 
-		test('scene: pinned, the layout holds; the paragraph and actions rise in beside the moka', async ({ page }) => {
+		test('scene: pinned, the layout holds; the paragraph and actions stand beside the moka from the start', async ({
+			page,
+		}) => {
 			await page.emulateMedia({ reducedMotion: 'no-preference' });
 			await page.goto('/');
 			await page.evaluate(() => document.fonts.ready);
 			const start = await sceneStart(page);
 
+			await scrollToScene(page, start, 0);
+			expect(Math.abs(await topOnceStill(section(page)))).toBeLessThanOrEqual(1);
+			expectTwoColumns(await cafeLayout(page));
+			expect(await opacityOnScreen(paragraph(page))).toBe(1);
+			expect(await opacityOnScreen(coffee(page))).toBe(1);
+
 			await scrollToScene(page, start, 0.5);
 			expect(Math.abs(await topOnceStill(section(page)))).toBeLessThanOrEqual(1);
 			expectTwoColumns(await cafeLayout(page));
-			expect(await opacityOnScreen(paragraph(page))).toBe(0);
+			expect(await opacityOnScreen(paragraph(page))).toBe(1);
 
 			await scrollToScene(page, start, 0.95);
 			expectTwoColumns(await cafeLayout(page));
@@ -252,7 +278,7 @@ test.describe('Café, the window changes without a reload', () => {
 		expectTwoColumns(await cafeLayout(page));
 	});
 
-	test('scene: the pinning, the scale and the rise of the text follow the window', async ({ page }) => {
+	test('scene: the pinning, the scale and the place of the text follow the window', async ({ page }) => {
 		await page.emulateMedia({ reducedMotion: 'no-preference' });
 		await page.goto('/');
 		await page.evaluate(() => document.fonts.ready);
@@ -263,7 +289,7 @@ test.describe('Café, the window changes without a reload', () => {
 			await page.setViewportSize(size);
 			await toScene(page, 0.5);
 			expect(Math.abs(await topOnceStill(section(page))), `pinned at ${size.width}×${size.height}`).toBeLessThanOrEqual(1);
-			expectStacked(await cafeLayout(page));
+			(actionsOnScreen(size) ? expectStackedOnScreen : expectStacked)(await cafeLayout(page));
 			expect(await opacityOnScreen(paragraph(page))).toBe(1);
 		}
 
@@ -271,8 +297,6 @@ test.describe('Café, the window changes without a reload', () => {
 		await toScene(page, 0.5);
 		expect(Math.abs(await topOnceStill(section(page)))).toBeLessThanOrEqual(1);
 		expectTwoColumns(await cafeLayout(page));
-		expect(await opacityOnScreen(paragraph(page))).toBe(0);
-		await toScene(page, 0.95);
 		expect(await opacityOnScreen(paragraph(page))).toBe(1);
 	});
 });
@@ -302,7 +326,7 @@ for (const { name, width, height } of STACKED) {
 			expectStacked(await cafeLayout(page));
 		});
 
-		test('scene: pinned, the layout holds; the paragraph and actions wait after the screen, not animated', async ({
+		test(`scene: pinned, the layout holds; the paragraph and actions ${actionsOnScreen({ width, height }) ? 'stand on the screen under the moka' : 'wait after the screen'}, not animated`, async ({
 			page,
 		}) => {
 			await page.emulateMedia({ reducedMotion: 'no-preference' });
@@ -310,11 +334,11 @@ for (const { name, width, height } of STACKED) {
 			await page.evaluate(() => document.fonts.ready);
 			const start = await sceneStart(page);
 
-			// Before, during and after the board's rise of the paragraph (76–82%) and the actions (80–86%).
-			for (const progress of [0.5, 0.79, 0.95]) {
+			// From the scene's start, through the assembly, to the moka on the fire.
+			for (const progress of [0, 0.5, 0.95]) {
 				await scrollToScene(page, start, progress);
 				expect(Math.abs(await topOnceStill(section(page))), `pinned at ${progress}`).toBeLessThanOrEqual(1);
-				expectStacked(await cafeLayout(page));
+				(actionsOnScreen({ width, height }) ? expectStackedOnScreen : expectStacked)(await cafeLayout(page));
 				expect(await opacityOnScreen(paragraph(page)), `paragraph at ${progress}`).toBe(1);
 				expect(await opacityOnScreen(coffee(page)), `actions at ${progress}`).toBe(1);
 				expect(await verticalTranslation(paragraph(page))).toBe(0);

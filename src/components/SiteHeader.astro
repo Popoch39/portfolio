@@ -151,6 +151,17 @@ const sections = [
 		user-select: none;
 	}
 
+	/*
+	 * A finger's target: the name grows its box, not its letters, and its box grows into the header's top
+	 * padding, so the name and the specialty beside it stay where they were.
+	 */
+	@media (pointer: coarse) {
+		.name {
+			margin-top: calc((1.5em - 44px) / 2);
+			padding-block: calc((44px - 1.5em) / 2);
+		}
+	}
+
 	@media (hover: hover) and (pointer: fine) {
 		nav a:hover {
 			text-decoration: underline;

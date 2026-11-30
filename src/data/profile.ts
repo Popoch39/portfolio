@@ -236,8 +236,6 @@ export interface CareerGraph {
 	/** Oldest first, HEAD last. */
 	commits: Commit[];
 	branches: Branch[];
-	/** "main ← lea, access-code, cda". */
-	aside: string;
 }
 
 /** Minimal distance between two neighbouring commits, as a share of the Frise: their labels stay apart. */
@@ -392,7 +390,7 @@ export function careerGraph(lang: Lang, now = new Date()): CareerGraph {
 		};
 	});
 
-	return { commits, branches, aside: `main ← ${branches.map((branch) => branch.name).join(', ')}` };
+	return { commits, branches };
 }
 
 /** "City · mission, mission": a past job or an internship, compact enough for a commit label. */

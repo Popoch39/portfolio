@@ -7,8 +7,6 @@ const form = (page: Page) => section(page).getByRole('form');
 const name = (page: Page) => form(page).getByRole('textbox', { name: 'Nom', exact: true });
 const message = (page: Page) => form(page).getByRole('textbox', { name: 'Message', exact: true });
 const mode = (page: Page) => statusline(page).locator('.mode:visible').first();
-const contactLink = (page: Page) =>
-	page.locator('#contact').getByRole('link', { name: 'proposer un café', exact: true });
 
 const CAFE_TITLE = 'Un café, à Besançon.';
 
@@ -59,7 +57,7 @@ async function throughScene(page: Page) {
 async function scrollToContact(page: Page) {
 	await page.evaluate(() => scrollTo(0, document.documentElement.scrollHeight - innerHeight));
 	await topOnceStill(content(page));
-	await expect(contactLink(page)).toBeInViewport();
+	await expect(page.locator('#contact .contact-mail')).toBeInViewport();
 }
 
 /** Stacked, the actions follow the pinned screen: past its end, until they stand above the statusline. */
@@ -155,33 +153,6 @@ test.describe('Formulaire du Café and the scroll', () => {
 		await expect(form(page)).toBeVisible();
 		await expect(name(page)).toHaveValue('Ada Lovelace');
 	});
-
-	test('« proposer un café » in the Contact goes back to the end of the pinning, then opens the form in café mode', async ({
-		page,
-	}) => {
-		const start = await throughScene(page);
-		const end = await pinningEnd(page, start);
-		await scrollToContact(page);
-		await contactLink(page).focus();
-		await topOnceStill(content(page));
-		const from = await shownScroll(page);
-
-		// From the keyboard: a pointer pressed at the foot of the smoothed page has Playwright scroll the fixed wrapper
-		// under it, which the smoother puts back between the press and the release.
-		const steps = recordSteps(page);
-		await page.keyboard.press('Enter');
-		const moves = await steps;
-
-		expect(await shownScroll(page)).toBeCloseTo(end, 0);
-		expect(Math.max(...moves)).toBeLessThan((from - end) / 5);
-		await expect(form(page)).toHaveAccessibleName(CAFE_TITLE);
-		await expect(name(page)).toBeFocused();
-		await expect(name(page)).toBeInViewport();
-		await expect(mode(page)).toHaveText('INSERT');
-
-		await scrollToScene(page, start, 0.6);
-		await expect(form(page)).toBeHidden();
-	});
 });
 
 test.describe('Formulaire du Café and the scroll, stacked', () => {
@@ -208,34 +179,5 @@ test.describe('Formulaire du Café and the scroll, stacked', () => {
 		await expect(counter(page)).toHaveText('6/6 · sur le feu');
 		await openFromKeyboard(page);
 		await expect(name(page)).toHaveValue('Ada Lovelace');
-	});
-});
-
-test.describe('« proposer un café » under reduced motion', () => {
-	test.use({ reducedMotion: 'reduce', viewport: { width: 1280, height: 800 } });
-
-	test('the Contact’s link goes to the Café and opens the form', async ({ page }) => {
-		await page.goto('/');
-		await contactLink(page).scrollIntoViewIfNeeded();
-
-		await contactLink(page).click();
-
-		await expect(form(page)).toHaveAccessibleName(CAFE_TITLE);
-		await expect(name(page)).toBeFocused();
-		await expect(name(page)).toBeInViewport();
-	});
-});
-
-test.describe('« proposer un café » without JavaScript', () => {
-	test.use({ javaScriptEnabled: false, viewport: { width: 1280, height: 800 } });
-
-	test('the Contact’s link is the Café’s anchor', async ({ page }) => {
-		await page.goto('/');
-		await expect(contactLink(page)).toHaveAttribute('href', '#cafe');
-
-		await contactLink(page).click();
-
-		await expect(page).toHaveURL(/#cafe$/);
-		await expect(section(page).getByRole('heading', { level: 2 })).toBeInViewport();
 	});
 });

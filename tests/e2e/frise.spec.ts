@@ -13,28 +13,31 @@ import {
 	friseBand as band,
 	friseLegend as legend,
 	friseSection as section,
-	headOnScreen,
+	initOnScreen,
 	PIN_HEIGHTS,
 	recordLayoutShifts,
 	scrollToScene,
 } from './frise-helpers';
 
-/** Every commit of the career, oldest first: studies, jobs, then the current missions up to HEAD. */
+/** Every commit of the career, newest first: HEAD, the current missions, the jobs, then the studies back to the diploma. */
 const COMMITS_IN_ORDER = [
-	/Baccalauréat/,
-	/Langues étrangères appliquées/,
-	/Développeur web/,
-	/Jordel Média/,
-	/CDOS/,
-	/Concepteur & développeur d’applications/,
-	/Da Viking Code/,
-	/Cartographie énergie/,
-	/Back-office santé/,
-	/Terrain hors-ligne/,
-	/Micro-services Rust/,
-	/Monorepos & CI\/CD/,
 	/HEAD.*aujourd’hui|aujourd’hui.*HEAD/,
+	/Monorepos & CI\/CD/,
+	/Micro-services Rust/,
+	/Terrain hors-ligne/,
+	/Back-office santé/,
+	/Cartographie énergie/,
+	/Da Viking Code/,
+	/Concepteur & développeur d’applications/,
+	/CDOS/,
+	/Jordel Média/,
+	/Développeur web/,
+	/Langues étrangères appliquées/,
+	/Baccalauréat/,
 ];
+
+/** The branch names stay in the graph's shape: no visible text gives them. */
+const BRANCH_CODES = /\b(lea|access-code|cda)\b|· main\b|main ←/;
 
 // Without JavaScript and under reduced motion alike, the Frise stays at its final state.
 const FINAL_STATE_CONTEXTS = [
@@ -46,7 +49,7 @@ for (const { name, use } of FINAL_STATE_CONTEXTS) {
 	test.describe(`Frise, final state, ${name}`, () => {
 		test.use(use);
 
-		test('every commit is listed, in chronological order', async ({ page }) => {
+		test('every commit is listed, newest first', async ({ page }) => {
 			await page.goto('/');
 
 			await expect(band(page).getByRole('listitem')).toHaveText(COMMITS_IN_ORDER);
@@ -65,15 +68,16 @@ for (const { name, use } of FINAL_STATE_CONTEXTS) {
 			for (const pole of await band(page).locator('.commit-pole').all()) await expect(pole).toHaveCSS('transform', 'none');
 		});
 
-		test('the section keeps its single heading, with the branches as its aside and the years of experience', async ({
+		test('the section keeps its single heading, with jobs and trainings in plain words as its aside, and the years of experience', async ({
 			page,
 		}) => {
 			await page.goto('/');
 
 			await expect(section(page).getByRole('heading')).toHaveCount(1);
 			await expect(section(page).getByRole('heading', { level: 2, name: 'Parcours' })).toBeVisible();
-			await expect(section(page).getByText('main ← lea, access-code, cda', { exact: true })).toBeVisible();
+			await expect(section(page).getByText('2 postes · 3 formations', { exact: true })).toBeVisible();
 			await expect(section(page).getByText(/~\d+ ans d’expérience/)).toBeVisible();
+			await expect(section(page)).not.toContainText(BRANCH_CODES);
 		});
 
 		test('focused, the strip scrolls horizontally with the keyboard', async ({ page }) => {
@@ -111,11 +115,14 @@ for (const { name, use } of FINAL_STATE_CONTEXTS) {
 				  - /children: equal
 				  - list
 			`);
-			const first = band(page).getByRole('listitem').first();
-			await expect(first.getByRole('time')).toHaveText('2018');
-			await expect(first).toContainText('Baccalauréat économique et social');
-			await expect(first).toContainText('Lycée Carnot, Dijon');
-			await expect(first).toContainText('main');
+			const head = band(page).getByRole('listitem').first();
+			await expect(head.getByRole('time')).toHaveText('aujourd’hui');
+			await expect(head).toContainText('HEAD');
+			await expect(head).toContainText('Da Viking Code, Dijon');
+			const last = band(page).getByRole('listitem').last();
+			await expect(last.getByRole('time')).toHaveText('2018');
+			await expect(last).toContainText('Baccalauréat économique et social');
+			await expect(last).toContainText('Lycée Carnot, Dijon');
 		});
 
 		test('the older jobs give their role and missions in the list, beyond their compact label', async ({ page }) => {
@@ -148,8 +155,8 @@ for (const { name, use } of FINAL_STATE_CONTEXTS) {
 const linkBeforeFrise = (page: Page) => page.locator('.hero').getByRole('link').last();
 const stackLink = (page: Page) => page.locator('#stack').getByRole('link');
 
-/** Where the HEAD commit stands on screen once the smoothing has settled: a reading taken mid-glide would leave HEAD still moving forward. */
-function headOnceStill(page: Page): Promise<number> {
+/** Where the `init` commit stands on screen once the smoothing has settled: a reading taken mid-glide would leave it still moving. */
+function initOnceStill(page: Page): Promise<number> {
 	return band(page)
 		.getByRole('listitem')
 		.last()
@@ -173,11 +180,6 @@ function headOnceStill(page: Page): Promise<number> {
 const opacity = (element: Locator) => element.evaluate((el) => Number(getComputedStyle(el).opacity));
 
 /**
- * The scene's floor for past labels: their muted lines (#b3b1a9) keep about 7:1 on the aplat (#1c1b19), above AA's 4.5:1.
- */
-const AA_FLOOR = 0.93;
-
-/**
  * Height of a commit's pole against its card: both stand in the same upright label, so the
  * perspective scales them alike and the ratio only tells how far the pole has risen.
  */
@@ -192,7 +194,7 @@ async function poleRatio(commit: Locator) {
 test.describe('Frise, scene', () => {
 	test.use({ reducedMotion: 'no-preference' });
 
-	test('the section stays pinned for 400svh, then the page scrolls on', async ({ page }) => {
+	test('the section stays pinned for 200svh, then the page scrolls on', async ({ page }) => {
 		await page.goto('/');
 		const start = await topInPage(section(page));
 
@@ -205,35 +207,35 @@ test.describe('Frise, scene', () => {
 		await expect.poll(() => topOnceStill(section(page))).toBeCloseTo(-300, -1);
 	});
 
-	test('HEAD moves forward with the wheel and back when scrolling up: the graph slides under the camera', async ({
+	test('the reading point moves back in time with the wheel and forward when scrolling up: the graph slides under the camera', async ({
 		page,
 	}) => {
 		await page.goto('/');
 		await scrollToScene(page, await topInPage(section(page)), 0.1);
-		const before = await headOnScreen(page);
+		const before = await initOnScreen(page);
 
 		await scrollWithWheel(page, 600);
-		await expect.poll(() => headOnScreen(page)).toBeLessThan(before - 50);
-		const forward = await headOnceStill(page);
+		await expect.poll(() => initOnScreen(page)).toBeLessThan(before - 50);
+		const forward = await initOnceStill(page);
 
 		await scrollWithWheel(page, -300);
-		await expect.poll(() => headOnScreen(page)).toBeGreaterThan(forward + 25);
+		await expect.poll(() => initOnScreen(page)).toBeGreaterThan(forward + 25);
 	});
 
-	test('HEAD moves forward and back with the keyboard scrolling keys', async ({ page }) => {
+	test('the reading point moves with the keyboard scrolling keys', async ({ page }) => {
 		await page.goto('/');
 		await scrollToScene(page, await topInPage(section(page)), 0.1);
-		const before = await headOnScreen(page);
+		const before = await initOnScreen(page);
 
 		await page.keyboard.press('PageDown');
-		await expect.poll(() => headOnScreen(page)).toBeLessThan(before - 50);
-		const forward = await headOnceStill(page);
+		await expect.poll(() => initOnScreen(page)).toBeLessThan(before - 50);
+		const forward = await initOnceStill(page);
 
 		await page.keyboard.press('PageUp');
-		await expect.poll(() => headOnScreen(page)).toBeGreaterThan(forward + 25);
+		await expect.poll(() => initOnScreen(page)).toBeGreaterThan(forward + 25);
 	});
 
-	test('the legend names the active commit: the diploma at the start, the CDA halfway, HEAD at the end', async ({
+	test('the legend names the active commit: HEAD and the current job at the start, the CDA just past halfway, the diploma at the end', async ({
 		page,
 	}) => {
 		await page.goto('/');
@@ -242,19 +244,20 @@ test.describe('Frise, scene', () => {
 
 		await scrollToScene(page, start, 0);
 		await expect(legend(page)).toBeVisible();
-		await expect(legend(page)).toContainText('2018 · main');
-		await expect(legend(page)).toContainText('Baccalauréat économique et social');
-		await expect(legend(page)).toContainText('Lycée Carnot, Dijon');
+		await expect(legend(page)).toContainText('aujourd’hui');
+		await expect(legend(page)).toContainText('HEAD');
+		await expect(legend(page)).toContainText('Da Viking Code, Dijon');
 
-		// Halfway between the diploma (2018) and today: in 2022, during the CDA training.
-		await scrollToScene(page, start, 0.5);
-		await expect(legend(page)).toContainText('2022 → 2023 · cda');
+		// Just past halfway back from today to the diploma (2018): in 2022, during the CDA training.
+		await scrollToScene(page, start, 0.55);
+		await expect(legend(page)).toContainText('2022 → 2023');
 		await expect(legend(page)).toContainText('Concepteur & développeur d’applications');
 		await expect(legend(page)).toContainText('Access Code School, Besançon');
 
 		await scrollToScene(page, start, 1);
-		await expect(legend(page)).toContainText('aujourd’hui · main');
-		await expect(legend(page)).toContainText('HEAD');
+		await expect(legend(page)).toContainText('2018');
+		await expect(legend(page)).toContainText('Baccalauréat économique et social');
+		await expect(legend(page)).not.toContainText(BRANCH_CODES);
 	});
 
 	test('the legend shifts no layout when the active commit changes, however its lines wrap', async ({
@@ -268,13 +271,13 @@ test.describe('Frise, scene', () => {
 		const shifts = await recordLayoutShifts(page);
 
 		for (const progress of [0.25, 0.5, 0.75, 1]) await scrollToScene(page, start, progress);
-		await expect(legend(page)).toContainText('HEAD');
+		await expect(legend(page)).toContainText('Baccalauréat');
 
 		const recorded = await shifts();
 		expect(recorded.filter(({ sources }) => sources.some(({ inLegend }) => inLegend))).toEqual([]);
 	});
 
-	test('the legend text only changes when HEAD reaches another commit, never on every frame', async ({ page }) => {
+	test('the legend text only changes when the reading point reaches another commit, never on every frame', async ({ page }) => {
 		await page.goto('/');
 		const start = await topInPage(section(page));
 		await scrollToScene(page, start, 0);
@@ -288,34 +291,33 @@ test.describe('Frise, scene', () => {
 
 		// The smoothing eases this jump over about a second: dozens of frames.
 		await scrollToScene(page, start, 1);
-		await expect(legend(page)).toContainText('HEAD');
+		await expect(legend(page)).toContainText('Baccalauréat');
 
-		// Twelve commits after the diploma, three lines each.
+		// Twelve commits after HEAD, three lines each.
 		const changes = Number(await legend(page).getAttribute('data-test-changes'));
 		expect(changes).toBeGreaterThan(0);
 		expect(changes).toBeLessThanOrEqual(12 * 3);
 	});
 
-	test('the commit HEAD has reached stands raised and lit, those ahead stay low and discreet, those behind dim but stay readable', async ({
+	test('a reached commit stands raised and lit for good, those ahead stay low and discreet: at the end, every commit is at full opacity', async ({
 		page,
 	}) => {
 		await page.goto('/');
 		const start = await topInPage(section(page));
 		const commits = band(page).getByRole('listitem');
-		const diploma = commits.first();
-		const head = commits.last();
+		const head = commits.first();
+		const diploma = commits.last();
 
 		await scrollToScene(page, start, 0);
-		await expect(diploma).toHaveCSS('opacity', '1');
-		await expect.poll(() => opacity(head)).toBeLessThan(0.5);
-		const lowered = await poleRatio(head);
-		expect(await poleRatio(diploma)).toBeGreaterThan(2 * lowered);
+		await expect(head).toHaveCSS('opacity', '1');
+		await expect.poll(() => opacity(diploma)).toBeLessThan(0.5);
+		const lowered = await poleRatio(diploma);
+		expect(await poleRatio(head)).toBeGreaterThan(2 * lowered);
 
 		await scrollToScene(page, start, 1);
-		await expect(head).toHaveCSS('opacity', '1');
-		expect(await poleRatio(head)).toBeGreaterThan(2 * lowered);
-		await expect.poll(() => opacity(diploma)).toBeLessThan(1);
-		expect(await opacity(diploma)).toBeGreaterThanOrEqual(AA_FLOOR);
+		await expect(diploma).toHaveCSS('opacity', '1');
+		expect(await poleRatio(diploma)).toBeGreaterThan(2 * lowered);
+		for (const commit of await commits.all()) await expect(commit).toHaveCSS('opacity', '1');
 	});
 
 	test('a commit far ahead stays discreet but never invisible', async ({ page }) => {
@@ -415,7 +417,7 @@ test.describe('Frise, scene', () => {
 		await page.emulateMedia({ reducedMotion: 'no-preference' });
 		await expect(legend(page)).toBeVisible();
 		await expect.poll(() => band(page).evaluate((el) => el.scrollLeft)).toBe(0);
-		await scrollToScene(page, await topInPage(section(page)), 0.5);
+		await scrollToScene(page, await topInPage(section(page)), 0.55);
 		expect(Math.abs(await topOnceStill(section(page)))).toBeLessThanOrEqual(1);
 		await expect(legend(page)).toContainText('Concepteur & développeur d’applications');
 	});
@@ -426,14 +428,14 @@ test.describe('Frise, scene', () => {
 		await header(page).getByRole('link', { name: 'Parcours' }).click();
 
 		await expect.poll(async () => Math.abs(await topOnceStill(section(page)))).toBeLessThanOrEqual(1);
-		await expect(legend(page)).toContainText('Baccalauréat économique et social');
+		await expect(legend(page)).toContainText('Da Viking Code, Dijon');
 	});
 
 	test('the page loaded with /#parcours opens on the start of the Frise', async ({ page }) => {
 		await page.goto('/#parcours');
 
 		await expect.poll(async () => Math.abs(await topOnceStill(section(page)))).toBeLessThanOrEqual(1);
-		await expect(legend(page)).toContainText('Baccalauréat économique et social');
+		await expect(legend(page)).toContainText('Da Viking Code, Dijon');
 	});
 });
 

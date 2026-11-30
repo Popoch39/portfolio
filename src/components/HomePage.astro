@@ -125,8 +125,6 @@ const jsonLd = JSON.stringify({
 							{/* A click yanks the address once the statusline's reactions listen (`src/statusline/yank.ts`). */}
 							<a class="contact-mail" href={mailto} data-yank>{mailUser}@<wbr />{mailDomain}</a>
 							<div class="contact-links">
-								{/* The Café's anchor; with JavaScript it opens the Formulaire du Café there (`src/cafe/form.ts`). */}
-								<a href="#cafe" data-cafe-propose>{t.contact.propose}</a>
 								<a href={person.github.url} rel="me"
 									>GitHub — {person.github.user} <span aria-hidden="true">↗</span></a
 								>
@@ -309,6 +307,8 @@ const jsonLd = JSON.stringify({
 		font-size: clamp(20px, 2vw, 28px);
 		line-height: 1.25;
 		letter-spacing: -0.01em;
+		/* Its call to write is the last line's only words otherwise. */
+		text-wrap: balance;
 	}
 
 	.contact-mail {
@@ -381,6 +381,26 @@ const jsonLd = JSON.stringify({
 
 	.contact-links a {
 		text-underline-offset: 4px;
+	}
+
+	/*
+	 * A finger's target: the address and the links grow their box, not their letters. The address's
+	 * underline stays under its letters, drawn from the content box.
+	 */
+	@media (pointer: coarse) {
+		.contact-mail {
+			padding-block: max(0px, (44px - 1.05em) / 2);
+			background-origin: content-box;
+		}
+
+		/* The blink stays the size of the letters. */
+		.contact-mail[data-yank='done']::after {
+			inset-block: max(0px, (44px - 1.05em) / 2);
+		}
+
+		.contact-links a {
+			padding-block: calc((44px - 1.5em) / 2);
+		}
 	}
 
 	@media (prefers-reduced-motion: reduce) {

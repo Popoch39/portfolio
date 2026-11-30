@@ -36,18 +36,20 @@ test.describe('home page', () => {
 		await expect(page.locator('meta[name="viewport"]')).toHaveAttribute('content', /width=device-width/);
 	});
 
-	test('the title and the description name both sides of the offer: local websites and GIS, in Besançon', async ({
-		page,
-	}) => {
+	test('the title names web and GIS in Besançon; the description opens on the job and GIS', async ({ page }) => {
 		await page.goto('/');
 
 		const title = await page.title();
 		expect(title).toMatch(/\bweb\b/i);
 		expect(title).toMatch(/\bSIG\b/);
 		expect(title).toMatch(/Besançon/);
-		const description = await meta(page, 'description');
-		expect(description).toMatch(/site vitrine|sites vitrines/i);
-		expect(description).toMatch(/\bSIG\b|cartographie/i);
+		const description = (await meta(page, 'description')) ?? '';
+		const { jobTitle } = await page
+			.locator('script[type="application/ld+json"]')
+			.evaluate((script) => JSON.parse(script.textContent ?? '').mainEntity);
+		expect(description.startsWith(jobTitle)).toBe(true);
+		// GIS comes right after the job, before the first colon: a recruiter reads both first.
+		expect(description.split(':')[0]).toMatch(/\bSIG\b/);
 		expect(description).toMatch(/Besançon/);
 	});
 

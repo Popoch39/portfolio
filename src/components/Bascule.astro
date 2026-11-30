@@ -100,4 +100,20 @@ Astro.csp?.insertScriptHash(inlineScriptHash(prerender));
 			min-height: 44px;
 		}
 	}
+
+	/*
+	 * A finger's target, two letters wide: each code is centred in a 44px box. The gap goes, the boxes
+	 * already hold the room around the slash, and two targets never overlap.
+	 */
+	@media (pointer: coarse) {
+		.bascule {
+			gap: 0;
+		}
+
+		a {
+			justify-content: center;
+			min-width: 44px;
+			min-height: 44px;
+		}
+	}
 </style>

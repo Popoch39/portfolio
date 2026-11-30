@@ -181,7 +181,7 @@ Astro.csp?.insertScriptHash(inlineScriptHash(arrive));
 	}
 
 	/* On the ink (the button, the statusline), the accent itself. */
-	.ag:is([data-ag-key='label'], [data-ag-key='file'], [data-ag-key='sun'], [data-ag-key='paper'], [data-ag-key='bottom']) {
+	.ag:is([data-ag-key='label'], [data-ag-key='file'], [data-ag-key='sun'], [data-ag-key='bottom']) {
 		--ag-tint: var(--color-accent);
 	}
 
@@ -190,7 +190,7 @@ Astro.csp?.insertScriptHash(inlineScriptHash(arrive));
 		left: 14px;
 	}
 
-	.ag[data-ag-key='paper'] {
+	.ag[data-ag-key='sun'] {
 		right: 14px;
 	}
 
@@ -333,54 +333,6 @@ Astro.csp?.insertScriptHash(inlineScriptHash(arrive));
 
 	.ag-go .button[data-ag-ink]::before {
 		transform: scaleX(var(--ag-scale));
-	}
-
-	/*
-	 * The sun stands right of the paper's segment, whose words change length from one language to the
-	 * other (`build.ts`, `paperShifts`): it lands that many columns aside, by paper and by width.
-	 */
-	.ag[data-ag-key='sun'] {
-		right: 14px;
-		--ps: var(--ps-auto-day-w);
-		--ag-shift: calc(var(--ps) * 1ch);
-	}
-
-	:root[data-theme='dark'] .ag[data-ag-key='sun'] {
-		--ps: var(--ps-auto-night-w);
-	}
-
-	:root[data-bg] .ag[data-ag-key='sun'] {
-		--ps: var(--ps-named-w);
-	}
-
-	:root[data-bg='light'] .ag[data-ag-key='sun'] {
-		--ps: var(--ps-light-w);
-	}
-
-	:root[data-bg='dark'] .ag[data-ag-key='sun'] {
-		--ps: var(--ps-dark-w);
-	}
-
-	@media (max-width: 860px) {
-		.ag[data-ag-key='sun'] {
-			--ps: var(--ps-auto-day-n);
-		}
-
-		:root[data-theme='dark'] .ag[data-ag-key='sun'] {
-			--ps: var(--ps-auto-night-n);
-		}
-
-		:root[data-bg] .ag[data-ag-key='sun'] {
-			--ps: var(--ps-named-n);
-		}
-
-		:root[data-bg='light'] .ag[data-ag-key='sun'] {
-			--ps: var(--ps-light-n);
-		}
-
-		:root[data-bg='dark'] .ag[data-ag-key='sun'] {
-			--ps: var(--ps-dark-n);
-		}
 	}
 
 	/* The language being left lets go of its underline as the other one is chosen. */

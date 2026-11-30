@@ -29,7 +29,6 @@ test.describe('the Nuancier', () => {
 		await expect(fan(page).getByRole('radio')).toHaveCount(8);
 		await expect(paper(page, 'auto')).toBeChecked();
 		expect(await slotOf(page, 'auto')).toBe(FRONT);
-		await expect(page.locator('#statusline .paper')).toBeVisible();
 	});
 
 	test('Nord turns the whole site, the hero and the statusline’s mode included', async ({ page }) => {
@@ -42,9 +41,7 @@ test.describe('the Nuancier', () => {
 		await expect(page.locator('h1')).toHaveCSS('color', 'rgb(236, 239, 244)');
 		await expect(page.locator('#statusline [data-vim-mode]')).toHaveCSS('background-color', 'rgb(208, 135, 112)');
 		await expect(page.locator('meta[name="theme-color"]')).toHaveAttribute('content', '#2e3440');
-		await expect
-			.poll(() => page.locator('#statusline .paper').evaluate((el) => getComputedStyle(el, '::after').content))
-			.toBe('"nord"');
+		await expect(paper(page, 'nord')).toBeChecked();
 	});
 
 	const coloured = [
@@ -53,25 +50,22 @@ test.describe('the Nuancier', () => {
 			background: 'rgb(253, 246, 227)',
 			ink: 'rgb(7, 54, 66)',
 			surface: '#fdf6e3',
-			label: '"solarized light"',
 		},
 		{
 			name: 'gruvbox-light',
 			background: 'rgb(251, 241, 199)',
 			ink: 'rgb(60, 56, 54)',
 			surface: '#fbf1c7',
-			label: '"gruvbox light"',
 		},
 		{
 			name: 'catppuccin-mocha',
 			background: 'rgb(30, 30, 46)',
 			ink: 'rgb(205, 214, 244)',
 			surface: '#1e1e2e',
-			label: '"catppuccin mocha"',
 		},
-		{ name: 'tokyo-night', background: 'rgb(26, 27, 38)', ink: 'rgb(192, 202, 245)', surface: '#1a1b26', label: '"tokyo night"' },
+		{ name: 'tokyo-night', background: 'rgb(26, 27, 38)', ink: 'rgb(192, 202, 245)', surface: '#1a1b26' },
 	] as const;
-	for (const { name, background, ink, surface, label } of coloured) {
+	for (const { name, background, ink, surface } of coloured) {
 		test(`the ${name} paper turns the whole site, the hero included`, async ({ page }) => {
 			await visit(page);
 
@@ -81,9 +75,7 @@ test.describe('the Nuancier', () => {
 			await expect(page.locator('body')).toHaveCSS('background-color', background);
 			await expect(page.locator('h1')).toHaveCSS('color', ink);
 			await expect(page.locator('meta[name="theme-color"]')).toHaveAttribute('content', surface);
-			await expect
-				.poll(() => page.locator('#statusline .paper').evaluate((el) => getComputedStyle(el, '::after').content))
-				.toBe(label);
+			await expect(paper(page, name)).toBeChecked();
 		});
 	}
 

@@ -13,7 +13,7 @@ Scène la plus simple : un élément entre dans la vue et anime une fois vers so
 Animation qui ne dépend ni du défilement ni d'un état JS : survol, défilement du bandeau, transition entre pages. Elle reste en CSS (les transitions entre pages sont des view transitions cross-document). Le chargement de l'accueil n'en fait plus partie : c'est l'Intro.
 
 **Détail**
-La réponse de la page à un geste du visiteur (appui, survol, tap, sélection, focus), là où une scène répond au défilement : le nom qui sort du calage, la bague visée, l'adresse copiée, les modes de la statusline, la Traîne. Il s'enregistre auprès du socle d'animation comme une scène, mais existe quelle que soit la préférence de mouvement : il ne fait qu'écouter, et répond d'un coup en mouvement réduit. Sans JS, la page reste à son État final. Un détail qui écrit dans la statusline passe par sa seule voie d'écriture, qui rend la ligne à l'affichage courant et n'annonce rien aux lecteurs d'écran.
+La réponse de la page à un geste du visiteur (appui, survol, tap, sélection, focus), là où une scène répond au défilement : le nom qui sort du calage, la bague visée, l'adresse copiée, les modes de la statusline, la Traîne. Il s'enregistre auprès du socle d'animation comme une scène, mais existe quelle que soit la préférence de mouvement : il ne fait qu'écouter, et répond d'un coup en mouvement réduit. Sans JS, la page reste à son État final. Un détail qui écrit dans la statusline passe par sa seule voie d'écriture, qui rend la ligne à l'affichage courant et n'annonce rien aux lecteurs d'écran. Son message prend la place de la branche et du nom de fichier ; sous 1041 px, il emprunte aussi le côté droit, `:wq` compris, le temps qu'il reste.
 _À éviter_ : micro-interaction, easter egg.
 
 **Intro**
@@ -44,8 +44,12 @@ La phrase du hero (« Je construis les cartes de votre réseau électrique. »),
 _À éviter_ : lede (réservé au code), typewriter.
 
 **Pause**
-L'interrupteur de la statusline, à côté de `NORMAL`, qui fige le bandeau et l'Accroche puis les relance (WCAG 2.2.2). Une case à cocher native : le bandeau s'arrête même sans JS ; l'Accroche revient entière, au repos, sur sa version courante, et reprend de là. Le choix est retenu par visiteur. Seule partie de la statusline exposée aux lecteurs d'écran.
+L'interrupteur de la statusline, à côté de `NORMAL`, qui fige le bandeau et l'Accroche puis les relance (WCAG 2.2.2). Une case à cocher native : le bandeau s'arrête même sans JS ; l'Accroche revient entière, au repos, sur sa version courante, et reprend de là. Le choix est retenu par visiteur. L'une des deux parties de la Statusline exposées aux lecteurs d'écran, avec le `:wq`.
 _À éviter_ : bouton play/pause, stop.
+
+**Statusline**
+La rangée d'encre fixée au bas de la fenêtre, sur toutes les pages, à la manière de Vim : le mode, la Pause, la branche, le fichier, le lever et le coucher du soleil, la position (`Bas`) et le `:wq` vermillon. Le `:wq` est un lien vers le Contact de l'accueil, nommé « Contact », atteignable à tout moment du défilement. Décorative pour les lecteurs d'écran, sauf deux parties : la Pause et ce lien. Elle ne nomme plus le Papier en cours, qui se lit dans le Nuancier.
+_À éviter_ : barre d'état, footer.
 
 **Voile** _(retiré)_
 La couche papier opaque qui couvrait la fenêtre pendant l'ancienne Intro (Fuseaux, ADR 0005). L'Établi s'assemble à découvert (ADR 0012).

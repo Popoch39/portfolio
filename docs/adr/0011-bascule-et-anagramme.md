@@ -44,3 +44,7 @@ Le site n'existait qu'en français. Il doit exister en entier en anglais, sans t
 - **Lire les coupures au clic** : un calcul de mise en page côté client, au moment même où l'animation doit partir.
 - **Un `view-transition-name` par lettre** : le navigateur interpole en ligne droite et en fondu ; l'arc et le passage en signal seraient perdus.
 - **Copier `en/404/index.html` en `en/404.html` après le build**, ou **un Worker qui sert la 404 anglaise** : un script de plus pour ce qu'une option de build fait seule, et un Worker réveillé par chaque URL inconnue.
+
+## Révision : plus de papier dans la statusline (2026-11-30, #136)
+
+Le segment du papier quitte la statusline (ADR 0009, révision du même jour). Il ne joue plus l'Anagramme, et le soleil, à droite de segments qui ne changent pas de longueur d'une langue à l'autre, ne se décale plus : les décalages par papier (`paperShifts`, `--ag-shift`) disparaissent du build et de la page.

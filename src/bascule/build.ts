@@ -237,7 +237,6 @@ export function anagramOf(lang: Lang): { data: AnagramData; rules: string } {
 			align: 'right',
 			text: byLang(sunText),
 			units: SUN_UNITS,
-			shifted: true,
 			layouts: (from, to) => ({
 				variants: [
 					{ from: sunPlacement(from, true), to: sunPlacement(to, true) },
@@ -276,83 +275,10 @@ export function anagramOf(lang: Lang): { data: AnagramData; rules: string } {
 		];
 	});
 
-	const papers = Object.fromEntries(
-		PAPERS.map((paper) => {
-			const text = byLang((code) => paperText(code, paper));
-			const prefix = (code: Lang) => paperText(code, paper).length - paperName(code, paper).length;
-			const narrow = (code: Lang): Placement => {
-				const hidden = [...Array(prefix(code)).keys()];
-				return { w: hidden.map((index) => [index, 0, 0]), h: hidden };
-			};
-			return [
-				paper,
-				add({
-					key: 'paper',
-					host: 'paper',
-					delay: 200,
-					size: 12,
-					lh: 2.5,
-					align: 'right',
-					text,
-					deco: { from: [['m', 0, prefix(lang)]], to: [['m', 0, prefix(other)]] },
-					layouts: () => ({
-						variants: [
-							{ from: {}, to: {} },
-							{ from: narrow(lang), to: narrow(other) },
-						],
-						when: [null, '@media (max-width: 860px)'],
-					}),
-				}),
-			];
-		}),
-	);
-
 	return {
-		data: { to: getRelativeLocaleUrl(other), blocks, versions, paper: paperShifts(lang, other), papers },
+		data: { to: getRelativeLocaleUrl(other), blocks, versions },
 		rules: variantRules(rules),
 	};
-}
-
-/** The statusline's papers (`Statusline.astro`): `auto` by day or by night, then the Nuancier's own. */
-const PAPERS = [
-	'auto-day',
-	'auto-night',
-	'light',
-	'dark',
-	'solarized-light',
-	'nord',
-	'gruvbox-light',
-	'catppuccin-mocha',
-	'tokyo-night',
-] as const;
-
-type Paper = (typeof PAPERS)[number];
-
-/** Each paper's code and, for the colour schemes, its name, as `Statusline.astro` writes them. */
-const PAPER_CODES: Record<Paper, string> = {
-	'auto-day': 'EN-04',
-	'auto-night': 'EN-04',
-	light: 'EN-01',
-	dark: 'EN-02',
-	'solarized-light': 'EN-03',
-	nord: 'EN-05',
-	'gruvbox-light': 'EN-06',
-	'catppuccin-mocha': 'EN-07',
-	'tokyo-night': 'EN-08',
-};
-
-function paperName(lang: Lang, paper: Paper) {
-	const { papers } = dictionary(lang).nuancier;
-	const name = (key: 'auto' | 'light' | 'dark') => papers[key].name.toLowerCase();
-	if (paper === 'auto-day') return `${name('auto')} · ${name('light')}`;
-	if (paper === 'auto-night') return `${name('auto')} · ${name('dark')}`;
-	if (paper === 'light' || paper === 'dark') return name(paper);
-	return papers[paper].name.toLowerCase();
-}
-
-/** The segment as a wide statusline shows it: `papier EN-04 · auto · jour`; a narrow one, the name alone. */
-function paperText(lang: Lang, paper: Paper) {
-	return `${dictionary(lang).statusline.paper} ${PAPER_CODES[paper]} · ${paperName(lang, paper)}`;
 }
 
 /** Each variant after the first takes over its glyphs' custom properties under its condition. */
@@ -365,26 +291,4 @@ function variantRules(rules: Map<string, (string | null)[]>) {
 			),
 		)
 		.join('\n');
-}
-
-/**
- * How many columns shorter the statusline's paper segment gets from one language to the other, for each
- * paper and both widths (`Statusline.astro`): the sun, right of nothing but it and fixed segments, moves
- * right by as much. The code and the separators are the same in both languages.
- */
-function paperShifts(from: Lang, to: Lang): Record<string, number> {
-	const shifts: Record<string, number> = {};
-	// The colour schemes' names are the same in every language: one of them stands for all (`named`).
-	const papers: [string, Paper][] = [
-		['auto-day', 'auto-day'],
-		['auto-night', 'auto-night'],
-		['light', 'light'],
-		['dark', 'dark'],
-		['named', 'nord'],
-	];
-	for (const [key, paper] of papers) {
-		shifts[`${key}-n`] = paperName(from, paper).length - paperName(to, paper).length;
-		shifts[`${key}-w`] = paperText(from, paper).length - paperText(to, paper).length;
-	}
-	return shifts;
 }

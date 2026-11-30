@@ -245,7 +245,6 @@ export const sky: Dictionary['sky'] = {
 
 export const statusline: Dictionary['statusline'] = {
 	file: '~/louis/portfolio.en.md',
-	paper: 'paper',
 	// Vim's own word, in English.
 	bottom: 'Bot',
 	sunWhere: (city: string) => ` in ${city} today`,
@@ -288,7 +287,6 @@ export const stackSection: Dictionary['stackSection'] = {
 export const contact: Dictionary['contact'] = {
 	title: 'Contact',
 	lede: 'A mapping project, an API, a React interface? Drop me a line.',
-	propose: 'suggest a coffee',
 	nvimConfig: 'Neovim config',
 };
 
@@ -350,6 +348,7 @@ export const notFound: Dictionary['notFound'] = {
 	status: 'E486: Pattern not found',
 	lede: 'This page doesn’t exist, or no longer does.',
 	back: 'Back to home',
+	contact: 'Get in touch',
 };
 
 export const en: Dictionary = {

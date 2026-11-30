@@ -47,8 +47,6 @@ export interface Block {
 	deco?: { from?: Decoration[]; to?: Decoration[] };
 	/** Tokens that are not letters, by their private character: a selector of the element cloned, in the host. */
 	units?: Record<string, string>;
-	/** The host's language-dependent shift that CSS gives (`--ag-shift`), on the target side. */
-	shifted?: boolean;
 	/** The ink the button is drawn on scales by this much, from the left: the label's box gets shorter or longer. */
 	scale?: number;
 	/** What stands after the host on its row, and moves with its end: `[scope, element, px]`, both selectors. */
@@ -62,10 +60,6 @@ export interface AnagramData {
 	blocks: Block[];
 	/** The Accroche and its audience, for each version. */
 	versions: Block[][];
-	/** The paper segment's change in length, columns, by paper and by width (`w` wide, `n` narrow): the sun's shift. */
-	paper: Record<string, number>;
-	/** The paper segment itself, by paper (`auto-day`, `auto-night` or the Nuancier's key): the page's one is played. */
-	papers: Record<string, Block>;
 }
 
 /** The board's timings, ms; its curves are in the stylesheet (`Anagramme.astro`). */
@@ -177,7 +171,6 @@ export function planBlock(block: Block): GlyphPlan[] {
 		from: place(block.from, variant.from, block.align),
 		to: place(block.to, variant.to, block.align),
 	}));
-	const shift = block.shifted ? ' + var(--ag-shift, 0px)' : '';
 
 	return items.map(({ kind, from, to }) => {
 		const char = kind === 'in' ? block.to[to!] : block.from[from!];
@@ -199,7 +192,7 @@ export function planBlock(block: Block): GlyphPlan[] {
 			const start = source ?? target!;
 			const end = target ?? source!;
 			const bx = length(start.cols, start.px);
-			const ax = target ? `calc(${length(end.cols, end.px)}${shift})` : bx;
+			const ax = target ? length(end.cols, end.px) : bx;
 			const by = start.row * block.lh + (kind === 'in' ? SINK_EM : 0);
 			const ay = end.row * block.lh + (kind === 'out' ? SINK_EM : 0);
 			let hop = 0;

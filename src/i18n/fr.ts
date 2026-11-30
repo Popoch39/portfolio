@@ -265,8 +265,6 @@ export const sky = {
 
 export const statusline = {
 	file: '~/louis/portfolio.md',
-	/** Before the code of the paper in force, as the statusline names it. */
-	paper: 'papier',
 	/** Vim's position in the buffer, at its end. */
 	bottom: 'Bas',
 	/** After the sunrise and sunset, for screen readers only. */
@@ -313,7 +311,6 @@ export const stackSection = {
 export const contact = {
 	title: 'Contact',
 	lede: 'Un projet carto, une API, une interface React ? Écrivez-moi.',
-	propose: 'proposer un café',
 	nvimConfig: 'Config Neovim',
 };
 
@@ -385,6 +382,8 @@ export const notFound = {
 	status: 'E486: Pattern not found',
 	lede: 'Cette page n’existe pas, ou plus.',
 	back: 'Retour à l’accueil',
+	/** The home page's Contact, beside the way back. */
+	contact: 'Me contacter',
 };
 
 export const fr = {

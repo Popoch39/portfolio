@@ -1,10 +1,11 @@
 ---
 /**
  * Vim-like statusline, fixed to the bottom of the window. Decorative, hidden from assistive
- * technologies, but for the Pause and the day's sun. Outside the smoothed content, otherwise its
- * transform would carry it along. Always ink, day or night: it stays in daylight's theme, but on the
+ * technologies, but for the Pause, the day's sun and the `:wq`, a link to the Contact. Outside the
+ * smoothed content, otherwise its transform would carry it along. Always ink, day or night: it stays in daylight's theme, but on the
  * colour schemes' papers, where it takes the scheme's own darkest row.
  */
+import { getRelativeLocaleUrl } from 'astro:i18n';
 import { person } from '../data/profile';
 import { dictionary, type Lang } from '../i18n';
 import Pause from './Pause.astro';
@@ -16,7 +17,9 @@ interface Props {
 }
 
 const { lang, pause = false } = Astro.props;
-const { statusline: t, sky } = dictionary(lang);
+const { statusline: t, sky, header } = dictionary(lang);
+// Absolute, like the header's anchors: from the 404 it leads to the home page's Contact, in its language.
+const contact = `${getRelativeLocaleUrl(lang)}#contact`;
 ---
 
 <div id="statusline" class="statusline mono theme-light">
@@ -85,11 +88,10 @@ const { statusline: t, sky } = dictionary(lang);
 			<span><span class="sun-word">{sky.set} </span><span class="time" data-sun="set"></span></span>
 			<span class="visually-hidden">{t.sunWhere(person.city)}</span>
 		</p>
-		{/* The paper in force, picked in the Nuancier: read from the root, right from the first paint. */}
-		<span class="paper" aria-hidden="true" data-ag-host="paper"></span>
 		<span class="encoding" aria-hidden="true">utf-8 · markdown</span>
 		<span class="segment" aria-hidden="true" data-ag-host="bottom">{t.bottom}</span>
-		<span class="mode" aria-hidden="true">:wq</span>
+		{/* The one command always in sight keeps its word: write and quit, to the Contact. */}
+		<a class="mode wq" href={contact}><span aria-hidden="true">:wq</span><span class="visually-hidden">{header.sections.contact}</span></a>
 	</div>
 </div>
 
@@ -144,6 +146,30 @@ const { statusline: t, sky } = dictionary(lang);
 		background: var(--color-accent);
 		color: var(--color-on-accent);
 		font-weight: 700;
+	}
+
+	/* A link, a finger's width at least; the site's focus ring drawn inside, in the mode's ink, as the row is ink. */
+	.wq {
+		box-sizing: border-box;
+		min-width: 44px;
+		text-align: center;
+		text-decoration: none;
+	}
+
+	.wq:focus-visible {
+		outline: 2px solid currentColor;
+		outline-offset: -5px;
+	}
+
+	@media (hover: hover) and (pointer: fine) {
+		.wq:hover {
+			color: var(--color-on-accent);
+			text-decoration: underline;
+		}
+	}
+
+	.wq:active {
+		color: var(--color-on-accent);
 	}
 
 	.mode[data-mode='INSERT'] {
@@ -227,70 +253,9 @@ const { statusline: t, sky } = dictionary(lang);
 		content: var(--sky-set);
 	}
 
-	/* Without the sky's script, no times to give, and no paper but the day's. */
-	:global(:root:not([data-sky])) :is(.sun, .paper) {
+	/* Without the sky's script, no times to give. */
+	:global(:root:not([data-sky])) .sun {
 		display: none;
-	}
-
-	/*
-	 * The Nuancier's codes and names (ADR 0009); `auto` says which of the day or the night it gives. The
-	 * names that are words come in the page's language, from the root (`Layout.astro`).
-	 */
-	:global(:root) {
-		--paper-code: 'EN-04';
-		--paper-name: var(--paper-auto) ' · ' var(--paper-day);
-	}
-
-	:global(:root[data-theme='dark']) {
-		--paper-name: var(--paper-auto) ' · ' var(--paper-night);
-	}
-
-	:global(:root[data-bg='light']) {
-		--paper-code: 'EN-01';
-		--paper-name: var(--paper-day);
-	}
-
-	:global(:root[data-bg='dark']) {
-		--paper-code: 'EN-02';
-		--paper-name: var(--paper-night);
-	}
-
-	:global(:root[data-bg='solarized-light']) {
-		--paper-code: 'EN-03';
-		--paper-name: 'solarized light';
-	}
-
-	.paper {
-		white-space: nowrap;
-	}
-
-	.paper::before {
-		content: var(--paper-word) ' ' var(--paper-code) ' · ';
-		color: var(--color-on-ink-muted);
-	}
-
-	.paper::after {
-		content: var(--paper-name);
-	}
-
-	:global(:root[data-bg='nord']) {
-		--paper-code: 'EN-05';
-		--paper-name: 'nord';
-	}
-
-	:global(:root[data-bg='gruvbox-light']) {
-		--paper-code: 'EN-06';
-		--paper-name: 'gruvbox light';
-	}
-
-	:global(:root[data-bg='catppuccin-mocha']) {
-		--paper-code: 'EN-07';
-		--paper-name: 'catppuccin mocha';
-	}
-
-	:global(:root[data-bg='tokyo-night']) {
-		--paper-code: 'EN-08';
-		--paper-name: 'tokyo night';
 	}
 
 	/*
@@ -352,13 +317,6 @@ const { statusline: t, sky } = dictionary(lang);
 	@media (max-width: 1040px) {
 		.sun-word {
 			display: none;
-		}
-	}
-
-	/* The paper's name alone, as the Nuancier's strips carry their codes. */
-	@media (max-width: 860px) {
-		.paper::before {
-			content: none;
 		}
 	}
 

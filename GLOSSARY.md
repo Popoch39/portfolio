@@ -40,7 +40,7 @@ _À éviter_ : SFX, sound design, ASMR, mute.
 Le rôle de l'Intro auprès du socle : seule construite au chargement. Les pièces volant sur le compositeur, elle libère les scènes et l'Accroche dès que polices et images sont en place (`idle`), pendant l'assemblage : l'Intro finie, la page défile sans attendre. Sans Intro, elles sont construites une fois polices et images en place (ADR 0001).
 
 **Accroche**
-La phrase du hero (« Je construis les cartes de votre réseau électrique. »), réécrite en Vim d'une version à l'autre : chaque version parle à un public. Minuteries en JS, pas une scène : elle attend la fin de l'Intro, se fige hors de l'écran et sous la Pause, et ne démarre pas en mouvement réduit. Son état final est la première version ; les lecteurs d'écran lisent une phrase stable.
+La phrase du hero (« Je construis les cartes de votre réseau électrique. »), réécrite en Vim d'une version à l'autre : chaque version parle à un public. Quatre versions, pour les seuls publics SIG, industrie et équipes produit. Minuteries en JS, pas une scène : elle attend la fin de l'Intro, se fige hors de l'écran et sous la Pause, et ne démarre pas en mouvement réduit. Son état final est la première version ; les lecteurs d'écran lisent une phrase stable.
 _À éviter_ : lede (réservé au code), typewriter.
 
 **Pause**
@@ -91,17 +91,17 @@ _À éviter_ : morphing, traduction animée.
 ## Parcours
 
 **Frise**
-La scène de la section Parcours : la carrière dessinée en graphe de commits sur un plan incliné, sur l'aplat sombre. À l'état final, le graphe est droit dans une bande qui défile à l'horizontale (ADR 0003).
+The scene of the Parcours section: the career drawn as a graph of commits on a tilted plane, over the dark aplat. It opens on HEAD and goes back in time to `init`, pinned for two screens at most. At the final state, the graph runs straight in a strip that scrolls horizontally, HEAD at its start (ADR 0003).
 _À éviter_ : timeline, git graph.
 
 **commit**
-Une étape de la Frise : le bac (`init`), un poste, un stage, une mission, ou une fusion qui ramène une branche sur `main`.
+A step of the Frise: the diploma (`init`), a job, an internship, a mission, or a merge that brings a branch back to `main`. Commits read newest first; a label gives the date and the name in plain words, never the branch's name. Once the scene reaches a commit, it stays lit: at the end, every commit is at full opacity.
 
 **branche**
 Une formation : elle part de `main` à son début et y revient par le poste qui la suit, ou par une fusion sans étiquette.
 
 **HEAD**
-Le point courant de la progression dans la Frise ; à l'état final, le dernier commit, daté « aujourd'hui ».
+The newest commit, dated "today": the current job. The Frise opens on it, at full opacity, in the scene as at the final state.
 
 ## Stack
 

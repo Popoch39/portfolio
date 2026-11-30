@@ -13,7 +13,7 @@ export const meta: Dictionary['meta'] = {
 	home: {
 		title: 'Louis Pocheron — Web & GIS developer in Besançon',
 		description:
-			'Websites, online stores and appointment booking for local businesses; GIS mapping for energy companies and local authorities. Based in Besançon, France.',
+			'Application designer & developer in GIS: mapping for energy companies and local authorities, APIs, back offices and field tools. Based in Besançon, France.',
 	},
 	notFound: {
 		title: 'Page not found — Louis Pocheron',
@@ -151,24 +151,6 @@ const education: Education[] = [
  */
 const services: Service[] = [
 	{
-		title: 'Website',
-		audience: 'restaurants, cafés, bakeries, guesthouses and B&Bs',
-		what: 'The website of your restaurant, the site of your guesthouse: the menu or the rooms, opening hours, how to get there, photos and a way to reach you, easy to read on a phone first.',
-		how: 'A fast site that ranks well in local searches, in Besançon and around, built like this one.',
-	},
-	{
-		title: 'Online store',
-		audience: 'local shops',
-		what: 'The online store of your shop: the catalogue, payment, in-store pickup or delivery.',
-		how: 'For shops in Besançon that want to sell outside opening hours, without depending on a marketplace.',
-	},
-	{
-		title: 'Appointment booking',
-		audience: 'craftspeople, hairdressers and beauty salons',
-		what: 'Appointment booking for your salon or your workshop: your customers pick a slot online, at any hour, and you stay in charge of your calendar.',
-		how: 'Fewer calls while you work, for craftspeople and salons in and around Besançon.',
-	},
-	{
 		title: 'Mapping & GIS',
 		audience: 'major energy companies, town halls and local authorities',
 		what: 'The maps of your power grid, the map of your town: geographic data you can read in the browser, from the tile server to the interface.',
@@ -212,16 +194,12 @@ export const content: Dictionary['content'] = {
 		after: '.',
 		versions: [
 			{ what: 'the maps', whose: 'power grid', audience: 'major energy companies' },
-			{ what: 'the site', whose: 'guesthouse', audience: 'guesthouses and B&Bs' },
-			{ what: 'the online store', whose: 'shop', audience: 'local shops' },
-			{ what: 'the website', whose: 'restaurant', audience: 'restaurants, cafés and bakeries' },
-			{ what: 'the appointment booking', whose: 'salon', audience: 'craftspeople, hairdressers and beauty salons' },
-			{ what: 'the API', whose: 'back office', audience: 'product teams' },
 			{ what: 'the map', whose: 'town', audience: 'town halls and local authorities' },
 			{ what: 'the tool', whose: 'field team', audience: 'field workers' },
+			{ what: 'the API', whose: 'back office', audience: 'product teams' },
 		],
 		summary:
-			'I build maps, websites, online stores, appointment booking, APIs and tools: for your power grid, your guesthouse, your shop, your restaurant, your salon, your back office, your town or your field team.',
+			'I build the maps for your power grid and your town, the tool for your field team and the API for your back office.',
 	},
 	today: 'today',
 	internship: (company: string) => `Internship — ${company}`,
@@ -295,6 +273,7 @@ export const nuancier: Dictionary['nuancier'] = {
 export const frise: Dictionary['frise'] = {
 	title: 'Career',
 	bandLabel: 'Career timeline',
+	aside: (jobs: number, trainings: number) => `${jobs} jobs · ${trainings} courses of study`,
 	summary: (years: number, cities: string[]) => `~${years} years of experience · ${cities.join(' & ')}`,
 };
 
@@ -307,7 +286,7 @@ export const stackSection: Dictionary['stackSection'] = {
 
 export const contact: Dictionary['contact'] = {
 	title: 'Contact',
-	lede: 'A mapping project, an API, a React interface? Write to me.',
+	lede: 'A mapping project, an API, a React interface? Drop me a line.',
 	nvimConfig: 'Neovim config',
 };
 

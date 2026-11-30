@@ -7,8 +7,8 @@ export const friseBand = (page: Page) => friseSection(page).locator('.frise-band
 // Hidden from assistive technologies: targeted by its attribute.
 export const friseLegend = (page: Page) => page.locator('[data-frise-legend]');
 
-/** The scene stays pinned for four window heights (400svh). */
-export const PIN_HEIGHTS = 4;
+/** The scene stays pinned for two window heights (200svh). */
+export const PIN_HEIGHTS = 2;
 
 /** Where the scene starts in the page, taken before the pinning moves the section. */
 export const sceneStart = (page: Page) => topInPage(friseSection(page));
@@ -20,10 +20,13 @@ export async function scrollToScene(page: Page, start: number, progress: number)
 	await sceneOnceStill(friseSection(page));
 }
 
-/** Where the HEAD commit stands on screen, horizontally: it comes closer from the right as HEAD moves forward. */
-export async function headOnScreen(page: Page) {
+/**
+ * Where the oldest commit, `init`, stands on screen, horizontally: it comes closer from the right as
+ * the reading point moves back in time from HEAD.
+ */
+export async function initOnScreen(page: Page) {
 	const box = await friseBand(page).getByRole('listitem').last().boundingBox();
-	if (!box) throw new Error('HEAD commit missing');
+	if (!box) throw new Error('init commit missing');
 	return box.x;
 }
 

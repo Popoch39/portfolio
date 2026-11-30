@@ -383,6 +383,26 @@ const jsonLd = JSON.stringify({
 		text-underline-offset: 4px;
 	}
 
+	/*
+	 * A finger's target: the address and the links grow their box, not their letters. The address's
+	 * underline stays under its letters, drawn from the content box.
+	 */
+	@media (pointer: coarse) {
+		.contact-mail {
+			padding-block: max(0px, (44px - 1.05em) / 2);
+			background-origin: content-box;
+		}
+
+		/* The blink stays the size of the letters. */
+		.contact-mail[data-yank='done']::after {
+			inset-block: max(0px, (44px - 1.05em) / 2);
+		}
+
+		.contact-links a {
+			padding-block: calc((44px - 1.5em) / 2);
+		}
+	}
+
 	@media (prefers-reduced-motion: reduce) {
 		.marquee-track {
 			animation: none;

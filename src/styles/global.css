@@ -224,7 +224,7 @@ a:active {
 	color: var(--color-ink-muted);
 }
 
-a:focus-visible {
+:is(a, button):focus-visible {
 	outline: 2px solid var(--color-ink);
 	outline-offset: 3px;
 }

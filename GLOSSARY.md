@@ -119,8 +119,8 @@ L'empilement final des bagues, chacune à sa hauteur, avec son étiquette (caté
 ## Café
 
 **Café**
-La section entre la Stack et le Contact : elle propose de parler d'un projet autour d'un café, sans engagement, ou en visio, en face du Montage. Ses deux actions ouvrent le Formulaire du Café, l'une en mode café, l'autre en mode visio ; sans JavaScript, elles écrivent un mail.
-_À éviter_ : CTA, section moka.
+The section between the Stack and the Contact: it offers to talk about a project over a coffee, with no commitment, or in visio, beside the Montage. Its paragraph and its two actions are at their final state from the moment the section is reached, while the Montage plays; on a stacked window tall enough they share the pinned screen with the moka. The two actions open the Formulaire du Café, one in café mode, the other in visio mode; without JavaScript, they write an email.
+_Avoid_: CTA, moka section.
 
 **Formulaire du Café**
 Le formulaire qui s'ouvre sur place dans le Café, à la place du paragraphe et des actions, pour proposer un échange à Louis : Nom, E-mail, Quand ? et Message (facultatif), numérotés de 1 à 4. Il a deux modes, **café** (« Un café, à Besançon. ») et **visio** (« Une visio, où que vous soyez. »), entre lesquels on passe sans perdre sa saisie. Il envoie un vrai mail par la route du Worker (ADR 0010).
@@ -135,8 +135,8 @@ L'étiquette numérotée reliée par un trait à un bloc levé pendant le Démon
 _À éviter_ : callout, légende, label.
 
 **Montage**
-La scène de la section Café : une Moka Express fidèle à la Bialetti se remonte pièce par pièce au-dessus d'un réchaud, puis le feu s'allume et la caméra s'approche du couvercle qui fume. Son état final est la moka montée sur le feu, vue de près.
-_À éviter_ : assemblage, animation de la moka.
+The Café section's scene, pinned for two screens (200svh): a Moka Express true to the Bialetti is put back together piece by piece over a stove, the collector screwed on in one turn (the Vissage), then the fire is lit and the camera closes in on the steaming lid. Only the moka moves: the Café's text and actions stand still from the start. Its final state is the assembled moka on the fire, seen close up.
+_Avoid_: assembly, moka animation.
 
 **Pièce**
 L'une des six parties de la moka, dans l'ordre du Montage : la chaudière, l'entonnoir et son café, le filtre, le joint, le collecteur, le couvercle. Le réchaud n'en est pas une : il est là dès le départ.

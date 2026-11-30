@@ -10,8 +10,8 @@ export const montageFigure = (page: Page) => cafeSection(page).getByRole('img', 
 /** The counter under the title, naming the step in progress. */
 export const cafeCounter = (page: Page) => cafeSection(page).getByText(/^\d\/6 · /);
 
-/** The scene stays pinned for 2.9 window heights (290svh). */
-export const PIN_HEIGHTS = 2.9;
+/** The scene stays pinned for 2 window heights (200svh). */
+export const PIN_HEIGHTS = 2;
 
 /** Where the scene starts in the page, taken before the pinning moves the section. */
 export const sceneStart = (page: Page) => topInPage(cafeSection(page));

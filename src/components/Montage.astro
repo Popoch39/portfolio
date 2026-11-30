@@ -286,12 +286,15 @@ const camera = JSON.stringify(
 </div>
 
 <script>
-	import { cubicBezier, gsap, registerScene, SCENE_SCRUB, ScrollSmoother } from '../animation/base';
+	import { cubicBezier, gsap, registerScene, SCENE_SCRUB } from '../animation/base';
 	import { markOffScreen } from '../animation/offscreen';
 	import type { MontageProgress } from '../cafe/montage-progress';
 
-	/** Pinning length, in stable window heights (290svh): the board's 3000px track over its 770px frame. */
-	const PIN_HEIGHTS = 2.9;
+	/**
+	 * Pinning length, in stable window heights (200svh): two screens, the home page's pinning budget for a scene, down
+	 * from the board's 3000px track over its 770px frame (290svh). The ranges below are fractions of it.
+	 */
+	const PIN_HEIGHTS = 2;
 
 	/**
 	 * Where each of the counter's steps begins, as a fraction of the pinning: in pieces, then each piece
@@ -329,7 +332,7 @@ const camera = JSON.stringify(
 	const RELAY_OUT: [number, number] = [0.65634, 0.66];
 	/** A piece's glint comes in over the first share of its descent and goes out over the last one. */
 	const GLINT = 0.12;
-	/** The board's curve for what rises into place: the title's lines, the paragraph, the actions. */
+	/** The board's curve for what rises into place: the title's lines. */
 	const RISE = cubicBezier(0.2, 0.7, 0.2, 1);
 	/** Over the entrance: how long a title line takes to rise, and how far behind the one above it it starts. */
 	const LINE_RISE = 0.64;
@@ -340,15 +343,6 @@ const camera = JSON.stringify(
 	const KNOB: [number, number] = [0.76, 0.79];
 	const GLOW: [number, number] = [0.76, 0.84];
 	const STEAM: [number, number] = [0.78, 0.84];
-	/** Then the paragraph and the actions rise in, 14px under their place. */
-	const TEXT: [number, number] = [0.76, 0.82];
-	const ACTIONS: [number, number] = [0.8, 0.86];
-	const RISE_FROM = 14;
-	/**
-	 * The Café's two-column layout (Cafe.astro, same query), where the paragraph and the actions share the
-	 * pinned screen with the moka. Stacked, they wait after it.
-	 */
-	const TWO_COLUMNS = '(min-width: 861px) and (min-height: 520px)';
 
 	type CameraKey = { at: number; scale: number; xPercent: number; yPercent: number };
 
@@ -404,11 +398,13 @@ const camera = JSON.stringify(
 
 		/*
 		 * The scene's progress, told to the Café (`src/cafe/form.ts`), which closes its form when the moka starts
-		 * coming apart again (under its actions) and scrolls to where the pinning lets go.
+		 * coming apart again (under the lid's landing) and scrolls to where the pinning lets go.
 		 */
-		const tell = (pinning: Omit<NonNullable<MontageProgress>, 'actionsAt'> | null) =>
+		const tell = (pinning: Omit<NonNullable<MontageProgress>, 'assembledAt'> | null) =>
 			section.dispatchEvent(
-				new CustomEvent<MontageProgress>('montage:progress', { detail: pinning && { ...pinning, actionsAt: ACTIONS[0] } }),
+				new CustomEvent<MontageProgress>('montage:progress', {
+					detail: pinning && { ...pinning, assembledAt: DESCENTS.lid[1] },
+				}),
 			);
 
 		// Positions on the timeline are fractions of the pinning, the board's `contain` ranges as they are.
@@ -575,30 +571,6 @@ const camera = JSON.stringify(
 		// The end is held until the pinning lets go.
 		scene.set({}, {}, 1);
 		showStep(scene.progress());
-
-		// Tab can reach the actions before they have risen in: the page then moves on to where they are shown.
-		// Listened to on the window after the smoother, so this scroll has the last word over its own.
-		const actions = section.querySelector('[data-cafe-actions]');
-		const showFocusedAction = (event: FocusEvent) => {
-			const smoother = ScrollSmoother.get();
-			const trigger = scene.scrollTrigger;
-			if (!trigger || !(event.target instanceof Node) || !actions?.contains(event.target)) return;
-			const shown = trigger.start + (trigger.end - trigger.start) * ACTIONS[1];
-			// Without a smoother (no fine pointer: a tablet with a keyboard), the window scrolls.
-			if (smoother) {
-				if (smoother.scrollTop() < shown) smoother.scrollTo(shown, false);
-			} else if (scrollY < shown) scrollTo(0, shown);
-		};
-
-		// In a context of their own, reverted and rebuilt as the layout flips while the rest of the scene stands.
-		const rise = (target: Element | null, range: [number, number]) =>
-			scene.fromTo(target, { opacity: 0, y: RISE_FROM }, { opacity: 1, y: 0, ease: RISE, duration: length(range) }, range[0]);
-		gsap.matchMedia().add(TWO_COLUMNS, () => {
-			rise(section.querySelector('[data-cafe-text]'), TEXT);
-			rise(actions, ACTIONS);
-			addEventListener('focusin', showFocusedAction);
-			return () => removeEventListener('focusin', showFocusedAction);
-		});
 
 		return () => {
 			tell(null);

@@ -240,7 +240,7 @@ const PIECES = ['boiler', 'funnel-top', 'filter', 'gasket', 'collector', 'lid'];
 test.describe('Montage, scene', () => {
 	test.use({ reducedMotion: 'no-preference' });
 
-	test('the section stays pinned for 290svh, then the page scrolls on', async ({ page }) => {
+	test('the section stays pinned for 200svh, then the page scrolls on', async ({ page }) => {
 		await page.goto('/');
 		const start = await sceneStart(page);
 
@@ -569,7 +569,7 @@ test.describe('Montage, scene', () => {
 		await layers({ section: 'auto', stack: 'auto', fire: 'auto' }, 'past the pinning');
 	});
 
-	test('the paragraph and the actions rise in at the end of the scene', async ({ page }) => {
+	test('the paragraph and the actions are at their final state from the scene’s start', async ({ page }) => {
 		await page.goto('/');
 		const start = await sceneStart(page);
 		const paragraph = section(page).getByText(/^À Besançon/);
@@ -580,19 +580,15 @@ test.describe('Montage, scene', () => {
 			return value;
 		});
 
-		await scrollToScene(page, start, 0.7);
-		expect(await opacity(paragraph)).toBe(0);
-		expect(await opacity(actions)).toBe(0);
-
-		// The paragraph first (76–82%), then the actions (80–86%).
-		await scrollToScene(page, start, 0.79);
-		expect(await opacity(paragraph)).toBeGreaterThan(0);
-		expect(await opacity(actions)).toBe(0);
-
-		await scrollToScene(page, start, 0.9);
-		expect(await opacity(paragraph)).toBe(1);
-		expect(await opacity(actions)).toBe(1);
-		expect(await verticalTranslation(paragraph)).toBe(0);
+		// Only the moka is put together: before it, while it is and once it is on the fire.
+		for (const progress of [0, 0.5, 0.9]) {
+			await scrollToScene(page, start, progress);
+			expect(await opacity(paragraph), `paragraph at ${progress}`).toBe(1);
+			expect(await opacity(actions), `actions at ${progress}`).toBe(1);
+			expect(await verticalTranslation(paragraph)).toBe(0);
+			expect(await verticalTranslation(actions)).toBe(0);
+			await expect(actions).toBeInViewport();
+		}
 	});
 
 	test('at the end, the page scrolls on to the Contact without a jump', async ({ page }) => {
@@ -647,7 +643,7 @@ test.describe('Montage, scene', () => {
 		await expect(counter(page)).toHaveText('6/6 · sur le feu');
 	});
 
-	test('Tab reaches the actions shown: the scene moves on to where they have risen in', async ({ page }) => {
+	test('Tab reaches the actions, shown on screen', async ({ page }) => {
 		await page.goto('/');
 		await page.locator('#stack').getByRole('link').last().focus();
 		const coffee = section(page).getByRole('button', { name: 'Proposer un café', exact: true });
@@ -679,12 +675,12 @@ test.describe('Montage, scene', () => {
 		expect(before, 'the funnel on its way down').toBeLessThan(-1);
 		await expect(counter(page)).toHaveText('1/6 · l’entonnoir et le café');
 
-		await scrollWithWheel(page, 600);
+		await scrollWithWheel(page, 400);
 		await expect(counter(page)).toHaveText('3/6 · le joint');
 		await topOnceStill(content(page));
 		expect(await verticalTranslation(funnel)).toBe(0);
 
-		await scrollWithWheel(page, -600);
+		await scrollWithWheel(page, -400);
 		await expect(counter(page)).toHaveText('1/6 · l’entonnoir et le café');
 		await topOnceStill(content(page));
 		// Up again, near where it was: the wheel's steps do not bring the page back to the exact pixel.

@@ -309,6 +309,8 @@ const jsonLd = JSON.stringify({
 		font-size: clamp(20px, 2vw, 28px);
 		line-height: 1.25;
 		letter-spacing: -0.01em;
+		/* Its call to write is the last line's only words otherwise. */
+		text-wrap: balance;
 	}
 
 	.contact-mail {
